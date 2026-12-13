@@ -116,8 +116,10 @@ export const staffEditSchema = z.object({
   date_of_birth: z.string().refine(isCalendarDate, "Enter a valid calendar date."),
   panchayath_id: z.string().uuid("Choose a panchayath."),
   ward_id: z.string().uuid("Choose a ward."),
-  job_category_id: z.string().uuid("Choose a category."),
+  category_ids: z.array(z.string().uuid()).min(1, "Select at least one job category."),
+  job_category_id: z.string().uuid().optional(),
 });
+
 export type StaffEditInput = z.infer<typeof staffEditSchema>;
 
 export const adminResetStaffPasswordSchema = z
