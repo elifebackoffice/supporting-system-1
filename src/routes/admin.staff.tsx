@@ -869,10 +869,10 @@ export function AdminStaffPage() {
                 </FormField>
               </div>
 
-              <FormField id="edit-primary-category" label="Primary Category">
+              <FormField id="edit-primary-category" label="Job Category">
                 <Select value={editCategory} onValueChange={setEditCategory}>
                   <SelectTrigger id="edit-primary-category">
-                    <SelectValue placeholder="Select primary category" />
+                    <SelectValue placeholder="Select job category" />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((c) => (
@@ -1087,10 +1087,10 @@ export function AdminStaffPage() {
                   </Select>
                 </FormField>
               </div>
-              <FormField id="staff-primary-category" label="Primary Category">
+              <FormField id="staff-primary-category" label="Job Category">
                 <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                   <SelectTrigger id="staff-primary-category">
-                    <SelectValue placeholder="Select primary category" />
+                    <SelectValue placeholder="Select job category" />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((c) => (
