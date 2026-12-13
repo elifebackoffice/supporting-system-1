@@ -125,7 +125,7 @@ export const updateStaffMember = createServerFn({ method: "POST" })
     await assertStaffManager(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const [{ data: panchayath }, { data: ward }, { data: category }] = await Promise.all([
+    const [{ data: panchayath }, { data: ward }, { data: validCategories }] = await Promise.all([
       context.supabase
         .from("panchayaths")
         .select("id")
@@ -141,14 +141,18 @@ export const updateStaffMember = createServerFn({ method: "POST" })
       context.supabase
         .from("job_categories")
         .select("id")
-        .eq("id", data.job_category_id)
-        .eq("is_active", true)
-        .maybeSingle(),
+        .in("id", data.category_ids)
+        .eq("is_active", true),
     ]);
 
-    if (!panchayath || !ward || ward.panchayath_id !== panchayath.id || !category) {
-      throw new Error("Choose an active panchayath, its ward, and an active job category.");
+    if (!panchayath || !ward || ward.panchayath_id !== panchayath.id) {
+      throw new Error("Choose an active panchayath and its ward.");
     }
+    if (!validCategories || validCategories.length !== data.category_ids.length) {
+      throw new Error("One or more selected job categories are invalid or inactive.");
+    }
+
+    const primaryCategoryId = data.job_category_id ?? data.category_ids[0];
 
     const { error: profileError } = await supabaseAdmin
       .from("profiles")
@@ -164,13 +168,25 @@ export const updateStaffMember = createServerFn({ method: "POST" })
       .update({
         panchayath_id: data.panchayath_id,
         ward_id: data.ward_id,
-        job_category_id: data.job_category_id,
+        job_category_id: primaryCategoryId,
       })
       .eq("user_id", data.user_id);
     if (staffError) throw new Error("Could not update staff assignment.");
 
+    // Sync multi-category assignments in staff_job_categories
+    await supabaseAdmin
+      .from("staff_job_categories")
+      .delete()
+      .eq("user_id", data.user_id);
+
+    const { error: categoryInsertError } = await supabaseAdmin
+      .from("staff_job_categories")
+      .insert(data.category_ids.map((id) => ({ user_id: data.user_id, category_id: id })));
+    if (categoryInsertError) throw new Error("Could not update staff job categories.");
+
     return { ok: true };
   });
+
 
 // Public Panchayaths List (used by /staff/login registration tab)
 export const listPublicPanchayaths = createServerFn({ method: "GET" }).handler(async () => {
