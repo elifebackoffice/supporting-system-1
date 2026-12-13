@@ -79,6 +79,7 @@ import type { StaffDirectoryMember } from "@/lib/backoffice.functions";
 import { canAccessModule, staffCreateSchema } from "@/lib/backoffice.schemas";
 import { createWardNumbers } from "@/lib/location-utils";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 
 type StaffAssignmentSummary = {
   job_id: string;
@@ -122,7 +123,7 @@ export function AdminStaffPage() {
   const [editDob, setEditDob] = useState<Date | undefined>(undefined);
   const [editPanchayath, setEditPanchayath] = useState("");
   const [editWard, setEditWard] = useState("");
-  const [editCategory, setEditCategory] = useState("");
+  const [editCategoryIds, setEditCategoryIds] = useState<string[]>([]);
   const [editError, setEditError] = useState<string | null>(null);
   const [editBusy, setEditBusy] = useState(false);
 
@@ -298,7 +299,13 @@ export function AdminStaffPage() {
     setEditDob(member.date_of_birth ? new Date(member.date_of_birth) : undefined);
     setEditPanchayath(member.panchayath_id);
     setEditWard(member.ward_id);
-    setEditCategory(member.job_category_id);
+    const initialCategories =
+      member.selected_categories && member.selected_categories.length > 0
+        ? member.selected_categories.map((c) => c.id)
+        : member.job_category_id
+        ? [member.job_category_id]
+        : [];
+    setEditCategoryIds(initialCategories);
     setEditError(null);
   }
 
@@ -319,8 +326,8 @@ export function AdminStaffPage() {
       setEditError("Please select a ward.");
       return;
     }
-    if (!editCategory) {
-      setEditError("Please select a job category.");
+    if (editCategoryIds.length === 0) {
+      setEditError("Please select at least one job category.");
       return;
     }
     setEditBusy(true);
@@ -332,8 +339,9 @@ export function AdminStaffPage() {
           date_of_birth: editDob ? format(editDob, "yyyy-MM-dd") : null,
           panchayath_id: editPanchayath,
           ward_id: editWard,
-          job_category_id: editCategory,
-        },
+          job_category_id: editCategoryIds[0],
+          category_ids: editCategoryIds,
+        } as any,
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: staffDirectoryQueryOptions.queryKey }),
@@ -779,7 +787,7 @@ export function AdminStaffPage() {
             <DialogHeader>
               <DialogTitle>Edit Staff Member</DialogTitle>
               <DialogDescription>
-                Update personal and location details for {editingMember?.full_name}.
+                Update personal, location, and assigned categories for {editingMember?.full_name}.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -869,19 +877,41 @@ export function AdminStaffPage() {
                 </FormField>
               </div>
 
-              <FormField id="edit-primary-category" label="Job Category">
-                <Select value={editCategory} onValueChange={setEditCategory}>
-                  <SelectTrigger id="edit-primary-category">
-                    <SelectValue placeholder="Select job category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
+              <FormField id="edit-job-categories" label="Job Categories">
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {categories.map((c) => {
+                    const isSelected = editCategoryIds.includes(c.id);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setEditCategoryIds((prev) =>
+                            prev.includes(c.id)
+                              ? prev.filter((id) => id !== c.id)
+                              : [...prev, c.id]
+                          );
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer",
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground"
+                        )}
+                      >
+                        {isSelected ? (
+                          <CheckCircle2 className="size-3.5" />
+                        ) : (
+                          <span className="size-3.5 rounded-full border border-muted-foreground/40 inline-block" />
+                        )}
                         {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  Click categories to toggle them. Selected: {editCategoryIds.length}
+                </p>
               </FormField>
 
               {editError && <InlineError message={editError} />}
