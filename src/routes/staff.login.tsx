@@ -411,11 +411,11 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 01: Personal Information */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    01. വ്യക്തിഗത വിവരങ്ങൾ / Personal Information
+                    01.   Personal Information
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label>പൂർണ്ണ പേര് / Full Name *</Label>
+                      <Label>  Full Name *</Label>
                       <Input
                         value={form.full_name}
                         onChange={(e) => setForm({ ...form, full_name: e.target.value })}
@@ -423,7 +423,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>മൊബൈൽ നമ്പർ / Mobile Number *</Label>
+                      <Label>   Mobile Number *</Label>
                       <div className="flex items-center rounded-md border bg-background">
                         <span className="border-r px-3 py-2 text-sm text-muted-foreground">+91</span>
                         <Input
@@ -437,14 +437,14 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <Label>വാട്സ്ആപ്പ് നമ്പർ / WhatsApp Number</Label>
+                      <Label>   WhatsApp Number</Label>
                       <Input
                         value={form.whatsapp_number}
                         onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>ഇമെയിൽ / Email Address</Label>
+                      <Label>  Email Address</Label>
                       <Input
                         type="email"
                         value={form.email}
@@ -452,7 +452,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>ജനനത്തീയതി / Date of Birth *</Label>
+                      <Label> Date of Birth *</Label>
                       <Input
                         type="date"
                         value={form.date_of_birth}
@@ -461,7 +461,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>വൈവാഹിക നില / Marital Status *</Label>
+                      <Label>   Marital Status *</Label>
                       <Select
                         value={form.marital_status}
                         onValueChange={(val) => setForm({ ...form, marital_status: val })}
@@ -470,11 +470,11 @@ Preferences: ${form.job_preferences.join(", ")}`;
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="married">വിവാഹിത / Married</SelectItem>
-                          <SelectItem value="unmarried">അവിവാഹിത / Unmarried</SelectItem>
-                          <SelectItem value="divorced">വിവാഹമോചിത / Divorced</SelectItem>
-                          <SelectItem value="widow">വിധവ / Widow</SelectItem>
-                          <SelectItem value="other">മറ്റുള്ളവ / Other</SelectItem>
+                          <SelectItem value="married">  Married</SelectItem>
+                          <SelectItem value="unmarried">  Unmarried</SelectItem>
+                          <SelectItem value="divorced">  Divorced</SelectItem>
+                          <SelectItem value="widow">  Widow</SelectItem>
+                          <SelectItem value="other">  Other</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -484,10 +484,10 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 02: Address Details */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    02. വിലാസ വിവരങ്ങൾ / Address Details
+                    02.    Address Details
                   </h3>
                   <div className="space-y-1.5">
-                    <Label>പൂർണ്ണ വിലാസം / Full Address *</Label>
+                    <Label>   Full Address *</Label>
                     <Input
                       value={form.full_address}
                       onChange={(e) => setForm({ ...form, full_address: e.target.value })}
@@ -498,7 +498,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* District */}
                     <div className="space-y-1.5">
-                      <Label>ജില്ല / District *</Label>
+                      <Label>  District *</Label>
                       <Input
                         value={form.district}
                         onChange={(e) => setForm({ ...form, district: e.target.value })}
@@ -509,7 +509,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
 
                     {/* Panchayath Dropdown */}
                     <div className="space-y-1.5">
-                      <Label>പഞ്ചായത്ത് / Panchayath *</Label>
+                      <Label>/ Panchayath *</Label>
                       <Select
                         value={form.panchayath_id}
                         onValueChange={(val) => {
@@ -557,7 +557,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
 
                     {/* Ward Number */}
                     <div className="space-y-1.5">
-                      <Label>വാർഡ് നമ്പർ / Ward Number *</Label>
+                      <Label> / Ward Number *</Label>
                       <Input
                         type="number"
                         min={1}
@@ -573,7 +573,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 03: Educational Qualification */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    03. വിദ്യാഭ്യാസ യോഗ്യത / Educational Qualification
+                    03.    Educational Qualification
                   </h3>
                   <Select
                     value={form.education}
@@ -583,13 +583,13 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       <SelectValue placeholder="Select qualification" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Below 10th">10-ാം ക്ലാസിന് താഴെ / Below 10th</SelectItem>
-                      <SelectItem value="SSLC">എസ്.എസ്.എൽ.സി / SSLC (10th)</SelectItem>
-                      <SelectItem value="Plus Two">പ്ലസ് ടു / Plus Two (12th)</SelectItem>
-                      <SelectItem value="Degree">ബിരുദം / Degree</SelectItem>
-                      <SelectItem value="PG">ബിരുദാനന്തര ബിരുദം / Post Graduate</SelectItem>
-                      <SelectItem value="Diploma">ഡിപ്ലോമ / Diploma</SelectItem>
-                      <SelectItem value="Other">മറ്റുള്ളവ / Other</SelectItem>
+                      <SelectItem value="Below 10th">    Below 10th</SelectItem>
+                      <SelectItem value="SSLC"> SSLC (10th)</SelectItem>
+                      <SelectItem value="Plus Two">  Plus Two (12th)</SelectItem>
+                      <SelectItem value="Degree">  Degree</SelectItem>
+                      <SelectItem value="PG">   Post Graduate</SelectItem>
+                      <SelectItem value="Diploma">  Diploma</SelectItem>
+                      <SelectItem value="Other">  Other</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -597,7 +597,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 04: Job Preferences */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    04. ജോലി താൽപര്യങ്ങൾ / Job Preferences
+                    04.   Job Preferences
                   </h3>
                   <p className="text-xs text-muted-foreground">
                     ഒന്നിൽ കൂടുതൽ തിരഞ്ഞെടുക്കാം വരുമാനസാധ്യത വർദ്ധിപ്പിക്കാം / Select all applicable
@@ -630,11 +630,11 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 05: Work Availability */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    05. ജോലി സൗകര്യങ്ങൾ / Work Availability
+                    05.    Work Availability
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label>ജോലി രീതി / Work Mode</Label>
+                      <Label>   Work Mode</Label>
                       <Select
                         value={form.work_mode}
                         onValueChange={(val) => setForm({ ...form, work_mode: val })}
