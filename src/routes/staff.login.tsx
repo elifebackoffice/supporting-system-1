@@ -299,8 +299,8 @@ Preferences: ${form.job_preferences.join(", ")}`;
         <CardContent>
           <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="login">Sign In (ലോഗിൻ)</TabsTrigger>
-              <TabsTrigger value="register">Register Profile (രജിസ്ട്രേഷൻ)</TabsTrigger>
+              <TabsTrigger value="login">Sign In </TabsTrigger>
+              <TabsTrigger value="register">Register Profile </TabsTrigger>
             </TabsList>
 
             {/* TAB 1: LOGIN */}
