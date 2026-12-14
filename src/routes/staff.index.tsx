@@ -480,6 +480,15 @@ function StaffDashboardPage() {
       if (res.status === "claimed") {
         toast.success("Job slot claimed! Contact details are revealed below.");
         queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+
+    } else {
+        toast.error("Could not claim this slot. It might be full.");
+      }
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to claim job slot.");
+    },
+  });
         setActiveTab("claimed");
       } else if (res.status === "already_claimed") {
         toast.info("You have already claimed a slot for this job.");
