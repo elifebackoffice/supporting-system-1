@@ -264,38 +264,47 @@ function ClaimedJobCard({
           </div>
         </div>
 
-        {/* Revealed Private Details */}
-        {job.details ? (
-          <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-2 text-foreground">
-            <p className="font-semibold text-primary text-[11px] uppercase tracking-wider">
-              Confidential Job Details
-            </p>
-            {job.details.job_explanation && (
-              <p className="text-xs text-muted-foreground whitespace-pre-wrap">
-                {job.details.job_explanation}
-              </p>
-            )}
-            <div className="pt-1 border-t border-border/50 grid grid-cols-1 gap-1 text-xs">
-              <div className="flex items-center gap-1.5">
-                <User className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="font-medium">{job.details.contact_person_name}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Phone className="h-3.5 w-3.5 text-muted-foreground" />
-                <a
-                  href={`tel:${job.details.contact_phone_number}`}
-                  className="font-medium text-primary hover:underline"
-                >
-                  {job.details.contact_phone_number}
-                </a>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-            Loading contact details...
-          </div>
-        )}
+      {/* Revealed Private Details */}
+{job.details ? (
+  <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5 space-y-2.5 text-foreground overflow-hidden w-full min-w-0">
+    <div className="flex items-center justify-between gap-2 border-b border-primary/10 pb-1.5">
+      <p className="font-semibold text-primary text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+        <Lock className="h-3 w-3 shrink-0" />
+        Confidential Job Details
+      </p>
+    </div>
+
+    {job.details.job_explanation && (
+      <div className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto rounded bg-background/50 p-2 border border-border/40">
+        {job.details.job_explanation}
+      </div>
+    )}
+
+    <div className="pt-1 grid grid-cols-1 gap-1.5 text-xs">
+      {job.details.contact_person_name && (
+        <div className="flex items-center gap-2 min-w-0">
+          <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          <span className="font-medium truncate">{job.details.contact_person_name}</span>
+        </div>
+      )}
+      {job.details.contact_phone_number && (
+        <div className="flex items-center gap-2 min-w-0">
+          <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          <a
+            href={`tel:${job.details.contact_phone_number}`}
+            className="font-medium text-primary hover:underline truncate"
+          >
+            {job.details.contact_phone_number}
+          </a>
+        </div>
+      )}
+    </div>
+  </div>
+) : (
+  <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+    Loading contact details...
+  </div>
+)}
 
         {/* Payment / Reward Details */}
         <JobPaymentDetails job={job} />
