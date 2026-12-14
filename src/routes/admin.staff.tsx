@@ -8,14 +8,19 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  Eye,
   IndianRupee,
+  Info,
   KeyRound,
+  Lock,
   Pencil,
+  Phone,
   Plus,
   Search,
   Trash2,
   UserRoundCheck,
   UserRoundX,
+  Wallet,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -48,7 +53,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -77,16 +81,46 @@ import {
 } from "@/lib/backoffice.functions";
 import type { StaffDirectoryMember } from "@/lib/backoffice.functions";
 import { canAccessModule, staffCreateSchema } from "@/lib/backoffice.schemas";
-import { createWardNumbers } from "@/lib/location-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 type StaffAssignmentSummary = {
   job_id: string;
   title: string;
+  short_description?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  panchayath_name?: string;
+  ward_number?: string;
   work_status: string;
   work_type: string;
   applied_at: string;
+  remarks: string | null;
+  status_updated_at: string | null;
+  reward_approved_at: string | null;
+  approved_cash_amount: number | null;
+  approved_points_amount: number | null;
+  cash_reward_amount: number | null;
+  cash_reward_variable?: boolean | null;
+  points_reward: number | null;
+  private_details?: {
+    job_explanation: string | null;
+    contact_person_name: string | null;
+    contact_phone_number: string | null;
+  } | null;
+};
+
+type StaffWalletData = {
+  cash_balance: number;
+  point_balance: number;
+};
+
+type StaffWalletTransaction = {
+  id: string;
+  wallet_type: string;
+  amount: number;
+  created_at: string;
+  job_title?: string;
 };
 
 export const Route = createFileRoute("/admin/staff")({
@@ -137,9 +171,13 @@ export function AdminStaffPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
+  // Performance modal states
   const [performanceStaff, setPerformanceStaff] = useState<StaffDirectoryMember | null>(null);
   const [performanceJobs, setPerformanceJobs] = useState<StaffAssignmentSummary[]>([]);
   const [loadingPerformanceJobs, setLoadingPerformanceJobs] = useState(false);
+  const [staffWallet, setStaffWallet] = useState<StaffWalletData | null>(null);
+  const [walletTransactions, setWalletTransactions] = useState<StaffWalletTransaction[]>([]);
+  const [selectedJobDetail, setSelectedJobDetail] = useState<StaffAssignmentSummary | null>(null);
 
   const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
 
@@ -163,71 +201,6 @@ export function AdminStaffPage() {
   const removeStaff = useServerFn(deleteStaffMember);
   const approveStaff = useServerFn(approveStaffMember);
 
-  useEffect(() => {
-    if (!performanceStaff) {
-      setPerformanceJobs([]);
-      return;
-    }
-       setLoadingPerformanceJobs(true);
-    supabase
-      .from("job_applications")
-      .select("job_id, status, work_status, created_at, jobs(title, panchayath_id, ward_id)")
-      .eq("staff_id", performanceStaff.user_id)
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        setLoadingPerformanceJobs(false);
-        if (error || !data) {
-          if (error) console.error("Failed to load staff jobs:", error);
-          return;
-        }
-        setPerformanceJobs(
-          data.map((row: any) => ({
-            job_id: row.job_id,
-            title: row.jobs?.title ?? "Unknown job",
-            work_status: row.work_status ?? "assigned",
-            work_type: row.jobs?.panchayath_id ? panchayathName(row.jobs.panchayath_id) : "—",
-            applied_at: row.created_at,
-          }))
-        );
-      });
-
-  }, [performanceStaff]);
-
-const { data, error } = await supabase
-  .from("job_applications")
-  .select(`
-    id,
-    job_id,
-    status,
-    work_status,
-    remarks,
-    status_updated_at,
-    created_at,
-    reward_approved_at,
-    approved_cash_amount,
-    approved_points_amount,
-    jobs (
-      id,
-      title,
-      short_description,
-      start_date,
-      end_date,
-      panchayath_id,
-      ward_id,
-      cash_reward_amount,
-      cash_reward_variable,
-      points_reward,
-      job_private_details (
-        job_explanation,
-        contact_person_name,
-        contact_phone_number
-      )
-    )
-  `)
-  .eq("staff_id", performanceStaff.user_id)
-  .order("created_at", { ascending: false });
-
-  
   const panchayathName = (id: string) =>
     locations.panchayaths.find((p) => p.id === id)?.name ?? "—";
   const wardName = (id: string) => {
@@ -236,6 +209,130 @@ const { data, error } = await supabase
   };
   const categoryName = (id: string) =>
     categories.find((c) => c.id === id)?.name ?? "—";
+
+  useEffect(() => {
+    if (!performanceStaff) {
+      setPerformanceJobs([]);
+      setStaffWallet(null);
+      setWalletTransactions([]);
+      setSelectedJobDetail(null);
+      return;
+    }
+
+    setLoadingPerformanceJobs(true);
+
+    Promise.all([
+      // 1. Fetch staff claimed jobs with remarks and private details
+      supabase
+        .from("job_applications")
+        .select(`
+          id,
+          job_id,
+          status,
+          work_status,
+          remarks,
+          status_updated_at,
+          created_at,
+          reward_approved_at,
+          approved_cash_amount,
+          approved_points_amount,
+          jobs (
+            id,
+            title,
+            short_description,
+            start_date,
+            end_date,
+            panchayath_id,
+            ward_id,
+            cash_reward_amount,
+            cash_reward_variable,
+            points_reward,
+            job_private_details (
+              job_explanation,
+              contact_person_name,
+              contact_phone_number
+            )
+          )
+        `)
+        .eq("staff_id", performanceStaff.user_id)
+        .order("created_at", { ascending: false }),
+
+      // 2. Fetch staff wallet balances
+      supabase
+        .from("staff_wallets")
+        .select("cash_balance, point_balance")
+        .eq("staff_id", performanceStaff.user_id)
+        .maybeSingle(),
+
+      // 3. Fetch staff wallet reward transaction history
+      supabase
+        .from("wallet_transactions")
+        .select(`
+          id,
+          wallet_type,
+          amount,
+          created_at,
+          jobs (
+            title
+          )
+        `)
+        .eq("staff_id", performanceStaff.user_id)
+        .order("created_at", { ascending: false }),
+    ]).then(([jobsRes, walletRes, txRes]) => {
+      setLoadingPerformanceJobs(false);
+
+      if (jobsRes.data) {
+        setPerformanceJobs(
+          jobsRes.data.map((row: any) => ({
+            job_id: row.job_id,
+            title: row.jobs?.title ?? "Unknown job",
+            short_description: row.jobs?.short_description ?? null,
+            start_date: row.jobs?.start_date ?? null,
+            end_date: row.jobs?.end_date ?? null,
+            panchayath_name: row.jobs?.panchayath_id ? panchayathName(row.jobs.panchayath_id) : "—",
+            ward_number: row.jobs?.ward_id ? wardName(row.jobs.ward_id) : "—",
+            work_status: row.work_status ?? "assigned",
+            work_type: row.jobs?.panchayath_id ? panchayathName(row.jobs.panchayath_id) : "—",
+            applied_at: row.created_at,
+            remarks: row.remarks ?? null,
+            status_updated_at: row.status_updated_at ?? null,
+            reward_approved_at: row.reward_approved_at ?? null,
+            approved_cash_amount: row.approved_cash_amount ?? null,
+            approved_points_amount: row.approved_points_amount ?? null,
+            cash_reward_amount: row.jobs?.cash_reward_amount ?? null,
+            cash_reward_variable: row.jobs?.cash_reward_variable ?? false,
+            points_reward: row.jobs?.points_reward ?? null,
+            private_details: Array.isArray(row.jobs?.job_private_details)
+              ? row.jobs.job_private_details[0] ?? null
+              : row.jobs?.job_private_details ?? null,
+          }))
+        );
+      }
+
+      if (walletRes.data) {
+        setStaffWallet({
+          cash_balance: Number(walletRes.data.cash_balance ?? 0),
+          point_balance: Number(walletRes.data.point_balance ?? 0),
+        });
+      } else {
+        setStaffWallet({ cash_balance: 0, point_balance: 0 });
+      }
+
+      if (txRes.data) {
+        setWalletTransactions(
+          txRes.data.map((tx: any) => ({
+            id: tx.id,
+            wallet_type: tx.wallet_type,
+            amount: Number(tx.amount ?? 0),
+            created_at: tx.created_at,
+            job_title: tx.jobs?.title ?? "Reward Credit",
+          }))
+        );
+      } else {
+        setWalletTransactions([]);
+      }
+    });
+  }, [performanceStaff]);
 
   const availableWards = locations.wards.filter((w) => w.panchayath_id === selectedPanchayath);
   const filterWards = locations.wards.filter((w) => w.panchayath_id === panchayathFilter);
@@ -439,6 +536,13 @@ const { data, error } = await supabase
     }
   }
 
+  const completedCount = performanceJobs.filter((j) => j.work_status === "completed").length;
+  const inProgressCount = performanceJobs.filter((j) => j.work_status === "in_progress").length;
+  const completionRate =
+    performanceJobs.length > 0
+      ? Math.round((completedCount / performanceJobs.length) * 100)
+      : 0;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -475,7 +579,13 @@ const { data, error } = await supabase
             />
           </div>
 
-          <Select value={panchayathFilter} onValueChange={(val) => { setPanchayathFilter(val); setWardFilter("all"); }}>
+          <Select
+            value={panchayathFilter}
+            onValueChange={(val) => {
+              setPanchayathFilter(val);
+              setWardFilter("all");
+            }}
+          >
             <SelectTrigger>
               <SelectValue placeholder="All Panchayaths" />
             </SelectTrigger>
@@ -682,26 +792,30 @@ const { data, error } = await supabase
         </Table>
       </Card>
 
-      {/* Staff Performance Dialog */}
+      {/* Staff Performance & Wallets Dialog */}
       <Dialog
         open={!!performanceStaff}
         onOpenChange={(isOpen) => {
           if (!isOpen) {
             setPerformanceStaff(null);
             setPerformanceJobs([]);
+            setStaffWallet(null);
+            setWalletTransactions([]);
+            setSelectedJobDetail(null);
           }
         }}
       >
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Staff Performance</DialogTitle>
+            <DialogTitle>Staff Performance & Rewards</DialogTitle>
             <DialogDescription>
-              Job history and completion metrics for {performanceStaff?.full_name}.
+              Job assignment history, completion remarks, and live wallet credits for {performanceStaff?.full_name}.
             </DialogDescription>
           </DialogHeader>
 
           {performanceStaff && (
             <div className="space-y-6 py-2">
+              {/* Profile Bar */}
               <div className="rounded-lg border bg-muted/40 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -716,54 +830,72 @@ const { data, error } = await supabase
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* Performance & Wallet Metrics Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                 <Card className="p-3">
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                    <Clock3 className="size-4 text-primary" />
-                    Total Assigned
+                  <div className="flex items-center gap-1.5 text-muted-foreground text-xs font-medium">
+                    <Clock3 className="size-3.5 text-primary" />
+                    Total Jobs
                   </div>
-                  <p className="text-2xl font-bold mt-1">{performanceJobs.length}</p>
+                  <p className="text-xl font-bold mt-1">{performanceJobs.length}</p>
                 </Card>
 
                 <Card className="p-3">
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                    <CheckCircle2 className="size-4 text-emerald-600" />
+                  <div className="flex items-center gap-1.5 text-muted-foreground text-xs font-medium">
+                    <CheckCircle2 className="size-3.5 text-emerald-600" />
                     Completed
                   </div>
-                  <p className="text-2xl font-bold mt-1">
-                    {performanceJobs.filter((j) => j.work_status === "completed").length}
-                  </p>
+                  <p className="text-xl font-bold mt-1">{completedCount}</p>
                 </Card>
 
                 <Card className="p-3">
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                    <Award className="size-4 text-amber-600" />
-                    Completion Rate
+                  <div className="flex items-center gap-1.5 text-muted-foreground text-xs font-medium">
+                    <Award className="size-3.5 text-amber-600" />
+                    Completion
                   </div>
-                  <p className="text-2xl font-bold mt-1">
-                    {performanceJobs.length > 0
-                      ? `${Math.round(
-                          (performanceJobs.filter((j) => j.work_status === "completed").length /
-                            performanceJobs.length) *
-                            100
-                        )}%`
-                      : "0%"}
-                  </p>
+                  <p className="text-xl font-bold mt-1">{completionRate}%</p>
                 </Card>
 
                 <Card className="p-3">
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                    <Clock3 className="size-4 text-blue-600" />
+                  <div className="flex items-center gap-1.5 text-muted-foreground text-xs font-medium">
+                    <Clock3 className="size-3.5 text-blue-600" />
                     In Progress
                   </div>
-                  <p className="text-2xl font-bold mt-1">
-                    {performanceJobs.filter((j) => j.work_status === "in_progress").length}
+                  <p className="text-xl font-bold mt-1">{inProgressCount}</p>
+                </Card>
+
+                {/* Cash Wallet Card */}
+                <Card className="p-3 bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200/70">
+                  <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-400 text-xs font-medium">
+                    <IndianRupee className="size-3.5" />
+                    Cash Wallet
+                  </div>
+                  <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">
+                    ₹{staffWallet?.cash_balance ?? 0}
+                  </p>
+                </Card>
+
+                {/* Point Wallet Card */}
+                <Card className="p-3 bg-purple-50/60 dark:bg-purple-950/20 border-purple-200/70">
+                  <div className="flex items-center gap-1.5 text-purple-800 dark:text-purple-400 text-xs font-medium">
+                    <Award className="size-3.5" />
+                    Point Wallet
+                  </div>
+                  <p className="text-xl font-bold text-purple-700 dark:text-purple-300 mt-1">
+                    {staffWallet?.point_balance ?? 0} pts
                   </p>
                 </Card>
               </div>
 
+              {/* Job Assignment History Table */}
               <div className="space-y-3">
-                <h4 className="font-semibold text-sm">Job Assignment History</h4>
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold text-sm">Job Assignment History</h4>
+                  <span className="text-xs text-muted-foreground">
+                    Click any job row to view details & staff remarks
+                  </span>
+                </div>
+
                 {loadingPerformanceJobs ? (
                   <div className="text-sm text-muted-foreground py-8 text-center">
                     Loading job history…
@@ -778,19 +910,31 @@ const { data, error } = await supabase
                       <TableHeader>
                         <TableRow>
                           <TableHead>Job Title</TableHead>
-                          <TableHead>Type</TableHead>
+                          <TableHead>Location</TableHead>
                           <TableHead>Status</TableHead>
+                          <TableHead>Approved Reward</TableHead>
                           <TableHead className="text-right">Applied Date</TableHead>
+                          <TableHead className="w-10"></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {performanceJobs.map((job) => (
-                          <TableRow key={job.job_id}>
-                            <TableCell className="font-medium">{job.title}</TableCell>
-                           <TableCell className="capitalize text-xs text-muted-foreground">
-  {job.work_type ?? "—"}
-</TableCell>
-
+                          <TableRow
+                            key={job.job_id}
+                            className="cursor-pointer hover:bg-muted/60 transition-colors"
+                            onClick={() => setSelectedJobDetail(job)}
+                          >
+                            <TableCell>
+                              <div className="font-medium text-sm hover:underline">{job.title}</div>
+                              {job.remarks && (
+                                <p className="text-[11px] text-muted-foreground truncate max-w-xs mt-0.5">
+                                  <span className="font-medium text-foreground">Remarks:</span> {job.remarks}
+                                </p>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {job.work_type ?? "—"}
+                            </TableCell>
                             <TableCell>
                               <Badge
                                 variant={
@@ -805,8 +949,100 @@ const { data, error } = await supabase
                                 {job.work_status.replace("_", " ")}
                               </Badge>
                             </TableCell>
+                            <TableCell className="text-xs font-medium">
+                              {job.approved_cash_amount || job.approved_points_amount ? (
+                                <span className="text-emerald-700 dark:text-emerald-400">
+                                  {job.approved_cash_amount ? `₹${job.approved_cash_amount}` : ""}
+                                  {job.approved_cash_amount && job.approved_points_amount ? " + " : ""}
+                                  {job.approved_points_amount ? `${job.approved_points_amount} pts` : ""}
+                                </span>
+                              ) : job.work_status === "completed" ? (
+                                <span className="text-amber-600 dark:text-amber-400 text-[11px]">
+                                  Pending approval
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                            </TableCell>
                             <TableCell className="text-right text-xs text-muted-foreground">
                               {job.applied_at ? format(new Date(job.applied_at), "dd MMM yyyy") : "—"}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-7"
+                                title="View details"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedJobDetail(job);
+                                }}
+                              >
+                                <Eye className="size-3.5 text-muted-foreground" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </div>
+
+              {/* Payment & Point Credits History Card */}
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Wallet className="size-4 text-primary" />
+                    <h4 className="font-semibold text-sm">Payment & Point Credits History</h4>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    Direct wallet transactions approved by admin
+                  </span>
+                </div>
+
+                {walletTransactions.length === 0 ? (
+                  <div className="text-xs text-muted-foreground py-6 text-center border border-dashed rounded-md">
+                    No payment or point credits recorded for this staff member yet.
+                  </div>
+                ) : (
+                  <div className="rounded-md border overflow-hidden max-h-56 overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-xs">Date</TableHead>
+                          <TableHead className="text-xs">Job Title</TableHead>
+                          <TableHead className="text-xs">Wallet Type</TableHead>
+                          <TableHead className="text-xs text-right">Amount Credited</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {walletTransactions.map((tx) => (
+                          <TableRow key={tx.id}>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {format(new Date(tx.created_at), "dd MMM yyyy, hh:mm a")}
+                            </TableCell>
+                            <TableCell className="text-xs font-medium">
+                              {tx.job_title}
+                            </TableCell>
+                            <TableCell className="text-xs">
+                              <Badge
+                                variant={tx.wallet_type === "cash" ? "secondary" : "outline"}
+                                className="text-[10px] capitalize px-1.5 py-0.5"
+                              >
+                                {tx.wallet_type === "cash" ? "Cash (₹)" : "Points"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-xs font-bold text-right">
+                              {tx.wallet_type === "cash" ? (
+                                <span className="text-emerald-700 dark:text-emerald-400">
+                                  +₹{tx.amount}
+                                </span>
+                              ) : (
+                                <span className="text-purple-700 dark:text-purple-400">
+                                  +{tx.amount} pts
+                                </span>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -817,6 +1053,159 @@ const { data, error } = await supabase
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Selected Job Details & Remarks Modal */}
+      <Dialog
+        open={!!selectedJobDetail}
+        onOpenChange={(open) => !open && setSelectedJobDetail(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <div className="flex items-center justify-between gap-2 pr-4">
+              <DialogTitle className="text-lg">{selectedJobDetail?.title}</DialogTitle>
+              <Badge
+                variant={
+                  selectedJobDetail?.work_status === "completed"
+                    ? "secondary"
+                    : selectedJobDetail?.work_status === "in_progress"
+                      ? "default"
+                      : "outline"
+                }
+                className="capitalize text-xs shrink-0"
+              >
+                {selectedJobDetail?.work_status.replace("_", " ")}
+              </Badge>
+            </div>
+            <DialogDescription>
+              Claimed on{" "}
+              {selectedJobDetail?.applied_at
+                ? format(new Date(selectedJobDetail.applied_at), "PPP")
+                : "—"}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedJobDetail && (
+            <div className="space-y-4 py-2 text-sm">
+              {/* Location & Dates */}
+              <div className="grid grid-cols-2 gap-2 text-xs rounded-md border p-2.5 bg-muted/20">
+                <div>
+                  <span className="text-muted-foreground block">Location</span>
+                  <span className="font-medium text-foreground">
+                    {selectedJobDetail.panchayath_name}, Ward {selectedJobDetail.ward_number}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground block">Timeline</span>
+                  <span className="font-medium text-foreground">
+                    {selectedJobDetail.start_date || "—"} to {selectedJobDetail.end_date || "—"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Staff Completion Remarks */}
+              <div className="rounded-lg border bg-muted/40 p-3 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-xs uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                    <Info className="size-3.5 text-primary" />
+                    Staff Remarks / Completion Proof
+                  </span>
+                  {selectedJobDetail.status_updated_at && (
+                    <span className="text-[11px] text-muted-foreground">
+                      Updated {format(new Date(selectedJobDetail.status_updated_at), "dd MMM, hh:mm a")}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm whitespace-pre-wrap leading-relaxed text-foreground bg-background/60 p-2.5 rounded border">
+                  {selectedJobDetail.remarks || (
+                    <span className="italic text-muted-foreground">No completion remarks entered by staff yet.</span>
+                  )}
+                </p>
+              </div>
+
+              {/* Reward Details */}
+              <div className="rounded-md border p-2.5 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-foreground">Compensation / Reward</span>
+                  {selectedJobDetail.reward_approved_at ? (
+                    <Badge variant="secondary" className="text-[10px] text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60">
+                      Approved & Credited
+                    </Badge>
+                  ) : selectedJobDetail.work_status === "completed" ? (
+                    <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-500">
+                      Awaiting Admin Approval
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">Pending job completion</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-4 pt-1">
+                  <div>
+                    <span className="text-muted-foreground">Job Reward: </span>
+                    <span className="font-medium">
+                      {selectedJobDetail.cash_reward_amount
+                        ? `₹${selectedJobDetail.cash_reward_amount}${selectedJobDetail.cash_reward_variable ? " (Variable)" : ""}`
+                        : "No cash"}
+                      {selectedJobDetail.points_reward ? ` • ${selectedJobDetail.points_reward} pts` : ""}
+                    </span>
+                  </div>
+                  {(selectedJobDetail.approved_cash_amount || selectedJobDetail.approved_points_amount) && (
+                    <div>
+                      <span className="text-muted-foreground">Approved: </span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        {selectedJobDetail.approved_cash_amount ? `₹${selectedJobDetail.approved_cash_amount}` : ""}
+                        {selectedJobDetail.approved_points_amount ? ` ${selectedJobDetail.approved_points_amount} pts` : ""}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Confidential / Private Job Instructions */}
+              {selectedJobDetail.private_details && (
+                <div className="rounded-md border p-3 space-y-2 text-xs bg-primary/5 border-primary/20">
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                    <Lock className="size-3.5 text-primary" />
+                    Confidential Job Instructions
+                  </div>
+
+                  {selectedJobDetail.private_details.contact_person_name && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-muted-foreground">Supervisor Contact:</span>
+                      <span className="font-medium">{selectedJobDetail.private_details.contact_person_name}</span>
+                      {selectedJobDetail.private_details.contact_phone_number && (
+                        <a
+                          href={`tel:${selectedJobDetail.private_details.contact_phone_number}`}
+                          className="inline-flex items-center gap-1 text-primary hover:underline font-mono"
+                        >
+                          <Phone className="size-3" />
+                          {selectedJobDetail.private_details.contact_phone_number}
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {selectedJobDetail.private_details.job_explanation && (
+                    <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed mt-1">
+                      {selectedJobDetail.private_details.job_explanation}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedJobDetail(null)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
