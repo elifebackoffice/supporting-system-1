@@ -189,7 +189,7 @@ function StaffJobCard({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-1.5 text-muted-foreground">
+               <div className="grid grid-cols-1 gap-1.5 text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
             <span className="truncate">{job.location}</span>
@@ -202,7 +202,11 @@ function StaffJobCard({
             </span>
           </div>
         </div>
+
+        {/* Payment / Reward Details */}
+        <JobPaymentDetails job={job} />
       </CardContent>
+
 
       <CardFooter className="pt-2">
         <Button
