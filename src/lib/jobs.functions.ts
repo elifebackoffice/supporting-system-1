@@ -87,6 +87,7 @@ export type AdminJob = {
     approved_points_amount: number | null;
   }[];
 };
+
 export type WalletTransactionItem = {
   id: string;
   job_id: string;
@@ -232,7 +233,6 @@ export const listAdminJobs = createServerFn({ method: "GET" })
       const panchayathName = job.panchayath_id
         ? (panchayathById.get(job.panchayath_id) ?? "Panchayath")
         : "All Panchayaths";
-      const creatorProfile = job.created_by ? profileById.get(job.created_by) : null;
       const wardName = job.ward_id
         ? `Ward ${ward?.ward_number ?? "—"}${ward?.ward_name ? ` · ${ward.ward_name}` : ""}`
         : "All Wards";
@@ -260,7 +260,7 @@ export const listAdminJobs = createServerFn({ method: "GET" })
         cash_reward_amount: job.cash_reward_amount,
         cash_reward_variable: Boolean(job.cash_reward_variable),
         points_reward: job.points_reward ?? 0,
-        creator: null, // Add this line
+        creator: null,
         details: details
           ? {
               job_explanation: details.job_explanation,
@@ -598,9 +598,6 @@ export const listStaffJobs = createServerFn({ method: "GET" })
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-            
-
-
     const { data: applications, error: applicationsError } = await db
       .from("job_applications")
       .select(
@@ -707,6 +704,9 @@ export const listStaffJobs = createServerFn({ method: "GET" })
         category_names: (assignmentsResult.data ?? [])
           .filter((assignment) => assignment.job_id === job.id)
           .map((assignment) => categoryNameById.get(assignment.category_id) ?? "Job category"),
+        category_ids: (assignmentsResult.data ?? [])
+          .filter((assignment) => assignment.job_id === job.id)
+          .map((assignment) => assignment.category_id),
         cash_reward_amount: job.cash_reward_amount,
         cash_reward_variable: Boolean(job.cash_reward_variable),
         points_reward: job.points_reward ?? 0,
