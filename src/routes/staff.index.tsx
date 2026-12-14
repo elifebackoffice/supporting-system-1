@@ -313,7 +313,7 @@ function ClaimedJobCard({
               <span className="font-medium text-foreground">Notes:</span> {job.remarks}
             </div>
           )}
-          {job.status_updated_at && (
+                {job.status_updated_at && (
             <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <Clock3 className="h-3 w-3" />
               Updated {new Date(job.status_updated_at).toLocaleDateString()}
@@ -321,9 +321,22 @@ function ClaimedJobCard({
           )}
         </div>
       </CardContent>
+
+      <CardFooter className="pt-0">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full text-xs"
+          onClick={() => onOpenStatusModal(job)}
+        >
+          <RotateCw className="mr-1.5 h-3.5 w-3.5" />
+          Update Work Status & Remarks
+        </Button>
+      </CardFooter>
     </Card>
   );
 }
+
 
 function StaffDashboardPage() {
   const navigate = useNavigate();
