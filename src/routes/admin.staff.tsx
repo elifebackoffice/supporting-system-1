@@ -752,9 +752,10 @@ export function AdminStaffPage() {
                         {performanceJobs.map((job) => (
                           <TableRow key={job.job_id}>
                             <TableCell className="font-medium">{job.title}</TableCell>
-                            <TableCell className="capitalize text-xs text-muted-foreground">
-                              {job.work_type.replace("_", " ")}
-                            </TableCell>
+                           <TableCell className="capitalize text-xs text-muted-foreground">
+  {job.work_type ?? "—"}
+</TableCell>
+
                             <TableCell>
                               <Badge
                                 variant={
