@@ -736,27 +736,8 @@ export const claimJob = createServerFn({ method: "POST" })
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-    // Call claim_job_slot with the user's authenticated client
-    // so Postgres receives auth.uid() matching the signed-in staff.
     const { data: result, error } = await context.supabase.rpc("claim_job_slot", {
       _job_id: data.job_id,
-    });
-
-    if (error) {
-      throw new Error(error.message || "Could not claim this job. Refresh and try again.");
-    }
-
-    return { status: result };
-  });
-
-    // Elevated client is required because claim_job_slot RPC execution
-    // is granted exclusively to service_role after verifying active staff.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const adminDb = adminJobsClient(supabaseAdmin);
-
-    const { data: result, error } = await (adminDb.rpc as any)("claim_job_slot", {
-      _job_id: data.job_id,
-      _staff_id: context.userId,
     });
 
     if (error) {
