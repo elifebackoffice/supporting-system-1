@@ -598,13 +598,7 @@ export const listStaffJobs = createServerFn({ method: "GET" })
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-            category_names: (assignmentsResult.data ?? [])
-          .filter((assignment) => assignment.job_id === job.id)
-          .map((assignment) => categoryNameById.get(assignment.category_id) ?? "Job category"),
-        category_ids: (assignmentsResult.data ?? [])
-          .filter((assignment) => assignment.job_id === job.id)
-          .map((assignment) => assignment.category_id),
-        cash_reward_amount: job.cash_reward_amount,
+            
 
 
     const { data: applications, error: applicationsError } = await db
