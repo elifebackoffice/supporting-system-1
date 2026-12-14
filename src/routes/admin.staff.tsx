@@ -193,6 +193,41 @@ export function AdminStaffPage() {
 
   }, [performanceStaff]);
 
+const { data, error } = await supabase
+  .from("job_applications")
+  .select(`
+    id,
+    job_id,
+    status,
+    work_status,
+    remarks,
+    status_updated_at,
+    created_at,
+    reward_approved_at,
+    approved_cash_amount,
+    approved_points_amount,
+    jobs (
+      id,
+      title,
+      short_description,
+      start_date,
+      end_date,
+      panchayath_id,
+      ward_id,
+      cash_reward_amount,
+      cash_reward_variable,
+      points_reward,
+      job_private_details (
+        job_explanation,
+        contact_person_name,
+        contact_phone_number
+      )
+    )
+  `)
+  .eq("staff_id", performanceStaff.user_id)
+  .order("created_at", { ascending: false });
+
+  
   const panchayathName = (id: string) =>
     locations.panchayaths.find((p) => p.id === id)?.name ?? "—";
   const wardName = (id: string) => {
