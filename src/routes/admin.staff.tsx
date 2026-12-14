@@ -169,11 +169,16 @@ export function AdminStaffPage() {
       return;
     }
     setLoadingPerformanceJobs(true);
-    supabase
-      .from("job_applications")
-      .select("job_id, status, work_status, applied_at, jobs(title, panchayath_id, ward_id, work_type)")
-      .eq("staff_id", performanceStaff.user_id)
-      .order("applied_at", { ascending: false })
+
+
+
+    
+   supabase
+  .from("job_applications")
+  .select("job_id, status, work_status, applied_at, jobs(...)")
+  .eq("staff_id", performanceStaff.user_id)
+  .order("applied_at", { ascending: false })
+
       .then(({ data, error }) => {
         setLoadingPerformanceJobs(false);
         if (error || !data) return;
