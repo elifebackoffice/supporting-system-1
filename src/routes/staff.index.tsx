@@ -93,6 +93,66 @@ export const Route = createFileRoute("/staff/")({
   }),
 });
 
+function JobPaymentDetails({ job }: { job: StaffJob }) {
+  const hasCash = job.cash_reward_amount !== null && job.cash_reward_amount !== undefined;
+  const isVariable = Boolean(job.cash_reward_variable);
+  const points = job.points_reward ?? 0;
+  const hasAnyReward = hasCash || isVariable || points > 0;
+
+  return (
+    <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
+      <div className="flex items-center justify-between text-xs font-medium text-foreground">
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <Coins className="h-3.5 w-3.5 text-primary" />
+          Payment / Reward
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+        {hasCash && (
+          <Badge
+            variant="outline"
+            className="border-emerald-600/30 bg-emerald-50 text-emerald-700 text-[11px] font-semibold dark:bg-emerald-950/40 dark:text-emerald-400"
+          >
+            <IndianRupee className="mr-0.5 h-3 w-3" />
+            {job.cash_reward_amount}
+          </Badge>
+        )}
+        {isVariable && (
+          <Badge
+            variant="outline"
+            className="border-sky-600/30 bg-sky-50 text-sky-700 text-[11px] font-semibold dark:bg-sky-950/40 dark:text-sky-400"
+          >
+            Variable Cash
+          </Badge>
+        )}
+        {points > 0 && (
+          <Badge
+            variant="outline"
+            className="border-amber-600/30 bg-amber-50 text-amber-700 text-[11px] font-semibold dark:bg-amber-950/40 dark:text-amber-400"
+          >
+            <Award className="mr-0.5 h-3 w-3" />
+            {points} Pts
+          </Badge>
+        )}
+        {!hasAnyReward && (
+          <span className="text-[11px] text-muted-foreground italic">No reward specified</span>
+        )}
+      </div>
+
+      {job.reward_approved_at && (
+        <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium pt-1 border-t border-border/40 flex items-center justify-between">
+          <span>Reward Credited:</span>
+          <span>
+            {job.approved_cash_amount ? `₹${job.approved_cash_amount} ` : ""}
+            {job.approved_points_amount ? `${job.approved_points_amount} Pts` : ""}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
 function StaffJobCard({
   job,
   onClaim,
