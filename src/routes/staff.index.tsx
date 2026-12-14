@@ -33,7 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
+import { Textarea } from "@/components/ui/textarea";
 import {
   Briefcase,
   MapPin,
@@ -56,27 +56,7 @@ import {
   ChevronRight,
   History,
   ArrowUpRight,
-} from "lucide-react";
-
-
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Calendar,
-  MapPin,
-  Phone,
-  User,
-  CheckCircle2,
-  LogOut,
-  Loader2,
   RotateCw,
-  Clock3,
-  FileText,
-  IndianRupee,
-  Award,
-  Check,
-  ChevronRight,
-  History,
-  ArrowUpRight,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -89,6 +69,7 @@ export const Route = createFileRoute("/staff/")({
       { property: "og:title", content: "Staff Dashboard | Employment Portal" },
       { property: "og:description", content: "View and claim targeted staff job opportunities." },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
@@ -152,7 +133,6 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
   );
 }
 
-
 function StaffJobCard({
   job,
   onClaim,
@@ -189,7 +169,7 @@ function StaffJobCard({
           </div>
         )}
 
-               <div className="grid grid-cols-1 gap-1.5 text-muted-foreground">
+        <div className="grid grid-cols-1 gap-1.5 text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
             <span className="truncate">{job.location}</span>
@@ -206,7 +186,6 @@ function StaffJobCard({
         {/* Payment / Reward Details */}
         <JobPaymentDetails job={job} />
       </CardContent>
-
 
       <CardFooter className="pt-2">
         <Button
@@ -323,10 +302,6 @@ function ClaimedJobCard({
 
         {/* Work Status & Notes */}
         <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
-
-        
-        {/* Work Status & Notes */}
-        <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Work Status:</span>
             <Badge variant="secondary" className="capitalize text-[11px]">
@@ -379,7 +354,6 @@ function StaffDashboardPage() {
     job_preferences: [] as string[],
   });
 
-  // Prepopulate form when profile loads or edit opens
   function startEditing() {
     if (!staffProfile) return;
     setEditFormData({
@@ -410,7 +384,6 @@ function StaffDashboardPage() {
     },
   });
 
-  // Job detail dialog state (opened from wallet transaction or card)
   const [viewingJob, setViewingJob] = useState<StaffJob | null>(null);
 
   function handleViewJobDetails(jobId: string) {
@@ -423,13 +396,11 @@ function StaffDashboardPage() {
     }
   }
 
-  // Status modal state
   const [selectedJob, setSelectedJob] = useState<StaffJob | null>(null);
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [newStatus, setNewStatus] = useState<StaffWorkStatus>("assigned");
   const [remarks, setRemarks] = useState("");
 
-  // Wallet history dialog state
   const [walletModalType, setWalletModalType] = useState<"cash" | "points" | null>(null);
 
   useEffect(() => {
@@ -476,35 +447,26 @@ function StaffDashboardPage() {
 
   const claimMutation = useMutation({
     mutationFn: (jobId: string) => claimJob({ data: { job_id: jobId } }),
-    onSuccess: (res: any) => {
-      if (res.status === "claimed") {
+    onSuccess: async (res: any) => {
+      if (res?.status === "claimed") {
         toast.success("Job slot claimed! Contact details are revealed below.");
-        queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
-
-    } else {
-        toast.error("Could not claim this slot. It might be full.");
-      }
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || "Failed to claim job slot.");
-    },
-  });
+        await queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
         setActiveTab("claimed");
-      } else if (res.status === "already_claimed") {
+      } else if (res?.status === "already_claimed") {
         toast.info("You have already claimed a slot for this job.");
         setActiveTab("claimed");
-      } else if (res.status === "full") {
+      } else if (res?.status === "full") {
         toast.error("Sorry, all available slots for this job have been filled.");
-        queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
-      } else if (res.status === "closed") {
+        await queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+      } else if (res?.status === "closed") {
         toast.error("This job is no longer accepting claims.");
-        queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+        await queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
       } else {
-        toast.error(`Unable to claim slot: ${res.status}`);
+        toast.error(`Unable to claim slot: ${res?.status ?? "unknown"}`);
       }
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to claim job.");
+      toast.error(err.message || "Failed to claim job slot.");
     },
   });
 
@@ -513,9 +475,9 @@ function StaffDashboardPage() {
       if (!selectedJob) throw new Error("No job selected.");
       return updateStaffJobStatus({
         data: {
-          job_id: selectedJob.id,
-          work_status: newStatus,
-          remarks: remarks.trim() ? remarks.trim() : null,
+          jobId: selectedJob.id,
+          workStatus: newStatus as any,
+          remarks: remarks.trim() ? remarks.trim() : undefined,
         },
       });
     },
@@ -663,7 +625,7 @@ function StaffDashboardPage() {
             </TabsTrigger>
           </TabsList>
 
-          {/* Job Details Modal (opened from Wallet History or Card) */}
+          {/* Job Details Modal */}
           <Dialog open={!!viewingJob} onOpenChange={(open) => !open && setViewingJob(null)}>
             <DialogContent className="max-w-md">
               <DialogHeader>
@@ -876,7 +838,7 @@ function StaffDashboardPage() {
                 <SelectContent>
                   <SelectItem value="assigned">Assigned / In Progress</SelectItem>
                   <SelectItem value="completed">Completed (Finished Work)</SelectItem>
-                  <SelectItem value="cancelled">Cancelled / Unable to Complete</SelectItem>
+                  <SelectItem value="unable_to_complete">Unable to Complete</SelectItem>
                 </SelectContent>
               </Select>
             </div>
