@@ -11,6 +11,7 @@ import {
   Eye,
   IndianRupee,
   MapPin,
+  Pencil,
   Phone,
   Plus,
   RotateCcw,
@@ -50,7 +51,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { categoriesQueryOptions, locationsQueryOptions } from "@/lib/admin-data";
 import { adminJobsQueryOptions } from "@/lib/admin-queries";
-import { approveStaffReward, createJob, updateJobStatus } from "@/lib/jobs.functions";
+import { approveStaffReward, createJob, updateJob, updateJobStatus } from "@/lib/jobs.functions";
 import {
   formatDuration,
   formatTimestampUtc,
@@ -58,7 +59,7 @@ import {
   getJobPerformanceSummary,
   getScheduleHealth,
 } from "@/lib/job-metrics";
-import { jobCreateSchema } from "@/lib/jobs.schemas";
+import { jobCreateSchema, jobUpdateSchema } from "@/lib/jobs.schemas";
 import { createWardNumbers } from "@/lib/location-utils";
 import { supabase } from "@/integrations/supabase/client";
 import type { AdminJob } from "@/lib/jobs.functions";
@@ -231,19 +232,21 @@ function JobRow({
   onChange,
   onComplete,
   onSelect,
+  onEdit,
 }: {
   job: AdminJob;
   busy: boolean;
   onChange: (jobId: string, status: JobStatus) => void;
   onComplete: (jobId: string) => void;
   onSelect: (job: AdminJob) => void;
+  onEdit: (job: AdminJob) => void;
 }) {
   return (
     <TableRow
       className="cursor-pointer transition-colors hover:bg-muted/50"
       onClick={() => onSelect(job)}
     >
-           <TableCell className="min-w-52">
+      <TableCell className="min-w-52">
         <p className="font-medium text-foreground hover:underline">{job.title}</p>
         <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
           <User className="size-3 shrink-0" />
@@ -259,7 +262,6 @@ function JobRow({
           {job.start_date} – {job.end_date}
         </p>
       </TableCell>
-
 
       <TableCell className="min-w-36">
         <div className="flex flex-wrap gap-1">
@@ -289,7 +291,20 @@ function JobRow({
         <ScheduleBadge job={job} />
       </TableCell>
       <TableCell className="text-right">
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            title="Edit job"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(job);
+            }}
+          >
+            <Pencil className="size-4" />
+            <span className="sr-only sm:not-sr-only sm:ml-1">Edit</span>
+          </Button>
           <Button
             type="button"
             variant="ghost"
@@ -317,6 +332,7 @@ function JobDetailDialog({
   onStatusChange,
   onComplete,
   onApproveReward,
+  onEdit,
 }: {
   job: AdminJob | null;
   onClose: () => void;
@@ -324,6 +340,7 @@ function JobDetailDialog({
   onStatusChange: (jobId: string, status: JobStatus) => void;
   onComplete: (jobId: string) => void;
   onApproveReward: (applicationId: string, cashAmount?: number | null) => Promise<void>;
+  onEdit: (job: AdminJob) => void;
 }) {
   const claimDurationMs = job ? getFirstClaimDurationMs(job) : null;
   const [evalAmounts, setEvalAmounts] = useState<Record<string, string>>({});
@@ -476,7 +493,6 @@ function JobDetailDialog({
                           </div>
                         )}
 
-                        {/* Reward Approval & Crediting Workflow */}
                         {isCompleted && (
                           <div className="pt-2 border-t border-border/50">
                             {isApproved ? (
@@ -552,27 +568,492 @@ function JobDetailDialog({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t pt-3">
-            <Button variant="outline" onClick={onClose}>
-              Close
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onClose();
+                onEdit(job);
+              }}
+            >
+              <Pencil className="mr-1.5 size-3.5" />
+              Edit Job
             </Button>
-            <JobStatusSelector
-              job={job}
-              busy={busy}
-              onChange={(jobId, nextStatus) => {
-                onStatusChange(jobId, nextStatus);
-                onClose();
-              }}
-            />
-            <JobCompletionAction
-              job={job}
-              busy={busy}
-              onComplete={(jobId) => {
-                onComplete(jobId);
-                onClose();
-              }}
-            />
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={onClose}>
+                Close
+              </Button>
+              <JobStatusSelector
+                job={job}
+                busy={busy}
+                onChange={(jobId, nextStatus) => {
+                  onStatusChange(jobId, nextStatus);
+                  onClose();
+                }}
+              />
+              <JobCompletionAction
+                job={job}
+                busy={busy}
+                onComplete={(jobId) => {
+                  onComplete(jobId);
+                  onClose();
+                }}
+              />
+            </div>
           </div>
+        </DialogContent>
+      )}
+    </Dialog>
+  );
+}
+
+function JobEditDialog({
+  job,
+  onClose,
+  activeCategories,
+  activePanchayaths,
+  locations,
+  onSuccess,
+}: {
+  job: AdminJob | null;
+  onClose: () => void;
+  activeCategories: Array<{ id: string; name: string }>;
+  activePanchayaths: Array<{ id: string; name: string; district: string; ward_count: number | null }>;
+  locations: { panchayaths: Array<{ id: string; name: string; ward_count: number | null }> };
+  onSuccess: () => Promise<void>;
+}) {
+  const saveJobEdit = useServerFn(updateJob);
+
+  const [selectedPanchayath, setSelectedPanchayath] = useState<string>("all");
+  const [selectedWard, setSelectedWard] = useState<string>("all");
+  const [panchayathWards, setPanchayathWards] = useState<Array<{ id: string; ward_number: number }>>([]);
+  const [loadingWards, setLoadingWards] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  const [enableCash, setEnableCash] = useState(false);
+  const [cashVariable, setCashVariable] = useState(false);
+  const [cashAmount, setCashAmount] = useState("");
+  const [enablePoints, setEnablePoints] = useState(false);
+  const [pointsAmount, setPointsAmount] = useState("");
+
+  const [busy, setBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    if (!job) return;
+
+    setSelectedCategories(job.category_ids ?? []);
+    setSelectedPanchayath(job.panchayath_id ?? "all");
+    setSelectedWard(job.ward_id ?? "all");
+
+    const hasCash = job.cash_reward_amount !== null || Boolean(job.cash_reward_variable);
+    setEnableCash(hasCash);
+    setCashVariable(Boolean(job.cash_reward_variable));
+    setCashAmount(job.cash_reward_amount !== null ? String(job.cash_reward_amount) : "");
+
+    const points = job.points_reward ?? 0;
+    setEnablePoints(points > 0);
+    setPointsAmount(points > 0 ? String(points) : "");
+    setErrorMessage("");
+  }, [job]);
+
+  useEffect(() => {
+    if (!selectedPanchayath || selectedPanchayath === "all") {
+      setPanchayathWards([]);
+      setSelectedWard("all");
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingWards(true);
+
+    async function loadOrGenerateWards() {
+      const pRecord = locations.panchayaths.find((p) => p.id === selectedPanchayath);
+      const expectedCount = Math.max(1, pRecord?.ward_count ?? 25);
+
+      const { data, error } = await supabase
+        .from("wards")
+        .select("id, ward_number")
+        .eq("panchayath_id", selectedPanchayath)
+        .eq("is_active", true)
+        .order("ward_number");
+
+      if (!isMounted) return;
+
+      if (!error && (!data || data.length === 0)) {
+        const numbers = createWardNumbers(expectedCount);
+        const newWards = numbers.map((num) => ({
+          panchayath_id: selectedPanchayath,
+          ward_number: num,
+          ward_name: `Ward ${num}`,
+          is_active: true,
+        }));
+
+        const { data: insertedWards, error: insertError } = await supabase
+          .from("wards")
+          .insert(newWards)
+          .select("id, ward_number")
+          .order("ward_number");
+
+        if (!isMounted) return;
+        setLoadingWards(false);
+
+        if (!insertError && insertedWards && insertedWards.length > 0) {
+          setPanchayathWards(insertedWards);
+          return;
+        }
+      }
+
+      setLoadingWards(false);
+      if (!error && data && data.length > 0) {
+        setPanchayathWards(data);
+      } else {
+        setPanchayathWards([]);
+      }
+    }
+
+    void loadOrGenerateWards();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedPanchayath, locations.panchayaths]);
+
+  async function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!job) return;
+
+    setErrorMessage("");
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    const panchayathVal = selectedPanchayath === "all" ? null : selectedPanchayath;
+    const wardVal = selectedWard === "all" || selectedPanchayath === "all" ? null : selectedWard;
+
+    const availableSlots = Number(formData.get("available_slots") ?? 1);
+    if (availableSlots < job.current_applied_count) {
+      setErrorMessage(
+        `Available slots cannot be less than the current claimed count (${job.current_applied_count}).`,
+      );
+      return;
+    }
+
+    const result = jobUpdateSchema.safeParse({
+      job_id: job.id,
+      title: String(formData.get("title") ?? ""),
+      short_description: String(formData.get("short_description") ?? ""),
+      job_explanation: String(formData.get("job_explanation") ?? ""),
+      contact_person_name: String(formData.get("contact_person_name") ?? ""),
+      contact_phone_number: String(formData.get("contact_phone_number") ?? ""),
+      category_ids: selectedCategories,
+      start_date: String(formData.get("start_date") ?? ""),
+      end_date: String(formData.get("end_date") ?? ""),
+      panchayath_id: panchayathVal,
+      ward_id: wardVal,
+      available_slots: availableSlots,
+      cash_reward_amount: enableCash && !cashVariable ? Number(cashAmount) : null,
+      cash_reward_variable: enableCash && cashVariable,
+      points_reward: enablePoints ? Number(pointsAmount) : 0,
+    });
+
+    if (!result.success) {
+      setErrorMessage(result.error.issues[0]?.message ?? "Check the job details and try again.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await saveJobEdit({ data: result.data });
+      await onSuccess();
+      onClose();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not update this job.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open={Boolean(job)} onOpenChange={(open) => !open && onClose()}>
+      {job && (
+        <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">Edit Staff Job</DialogTitle>
+            <DialogDescription>
+              Update details, schedule, location coverage, reward structure, or slot capacity.
+            </DialogDescription>
+          </DialogHeader>
+
+          {errorMessage && (
+            <div className="mt-2">
+              <InlineError message={errorMessage} />
+            </div>
+          )}
+
+          <form onSubmit={(e) => void handleEditSubmit(e)} className="mt-4 space-y-6 text-sm">
+            <div className="grid gap-6 md:grid-cols-2">
+              <FormField id="edit-job-title" label="Job title">
+                <Input
+                  id="edit-job-title"
+                  name="title"
+                  defaultValue={job.title}
+                  placeholder="e.g., Community Health Survey Worker"
+                  required
+                />
+              </FormField>
+              <FormField id="edit-job-contact-name" label="Contact person name">
+                <Input
+                  id="edit-job-contact-name"
+                  name="contact_person_name"
+                  defaultValue={job.details?.contact_person_name ?? ""}
+                  placeholder="Full name of supervisor"
+                  required
+                />
+              </FormField>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              <FormField id="edit-job-contact-phone" label="Contact phone number (10 digits)">
+                <Input
+                  id="edit-job-contact-phone"
+                  name="contact_phone_number"
+                  type="tel"
+                  defaultValue={job.details?.contact_phone_number ?? ""}
+                  placeholder="9876543210"
+                  pattern="\d{10}"
+                  required
+                />
+              </FormField>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField id="edit-job-start-date" label="Start date">
+                  <Input
+                    id="edit-job-start-date"
+                    name="start_date"
+                    type="date"
+                    defaultValue={job.start_date}
+                    required
+                  />
+                </FormField>
+                <FormField id="edit-job-end-date" label="End date">
+                  <Input
+                    id="edit-job-end-date"
+                    name="end_date"
+                    type="date"
+                    defaultValue={job.end_date}
+                    required
+                  />
+                </FormField>
+              </div>
+            </div>
+
+            <FormField id="edit-job-short-desc" label="Short description (visible in job feed)">
+              <Input
+                id="edit-job-short-desc"
+                name="short_description"
+                defaultValue={job.short_description}
+                placeholder="Brief summary of duties and objectives"
+                required
+              />
+            </FormField>
+
+            <FormField id="edit-job-explanation" label="Full job explanation (revealed after staff claim)">
+              <Textarea
+                id="edit-job-explanation"
+                name="job_explanation"
+                rows={4}
+                defaultValue={job.details?.job_explanation ?? ""}
+                placeholder="Detailed instructions, reporting location, deliverables, and expectations"
+                required
+              />
+            </FormField>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Job categories (check all that apply)</label>
+              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                {activeCategories.map((category) => {
+                  const checked = selectedCategories.includes(category.id);
+                  return (
+                    <label
+                      key={category.id}
+                      className="flex cursor-pointer items-center gap-2 rounded-md border p-3 transition-colors hover:bg-muted/50"
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={(isSelected) => {
+                          setSelectedCategories((prev) =>
+                            isSelected ? [...prev, category.id] : prev.filter((id) => id !== category.id),
+                          );
+                        }}
+                      />
+                      <span className="text-sm font-medium">{category.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-4">
+              <div className="font-semibold text-sm">Job Compensation &amp; Rewards</div>
+
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="edit_enable_cash"
+                    checked={enableCash}
+                    onCheckedChange={(c) => setEnableCash(!!c)}
+                  />
+                  <label htmlFor="edit_enable_cash" className="text-sm font-medium cursor-pointer">
+                    Enable Cash Payment
+                  </label>
+                </div>
+
+                {enableCash && (
+                  <div className="pl-6 space-y-3">
+                    <div className="flex items-center gap-4 text-sm">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="edit_cash_type"
+                          checked={!cashVariable}
+                          onChange={() => setCashVariable(false)}
+                        />
+                        Direct / Fixed Payment
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="edit_cash_type"
+                          checked={cashVariable}
+                          onChange={() => setCashVariable(true)}
+                        />
+                        Continuous Monitoring (Performance Variable)
+                      </label>
+                    </div>
+
+                    {!cashVariable ? (
+                      <div>
+                        <label className="text-xs text-muted-foreground block mb-1">
+                          Fixed Cash Amount (₹)
+                        </label>
+                        <Input
+                          type="number"
+                          min="1"
+                          step="0.01"
+                          placeholder="e.g. 500.00"
+                          value={cashAmount}
+                          onChange={(e) => setCashAmount(e.target.value)}
+                          required={enableCash && !cashVariable}
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground bg-muted/50 p-2.5 rounded border border-border/50">
+                        Payment amount will be evaluated and approved by an admin after work is marked completed.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-border/40">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="edit_enable_points"
+                    checked={enablePoints}
+                    onCheckedChange={(c) => setEnablePoints(!!c)}
+                  />
+                  <label htmlFor="edit_enable_points" className="text-sm font-medium cursor-pointer">
+                    Enable Reward Points
+                  </label>
+                </div>
+
+                {enablePoints && (
+                  <div className="pl-6">
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      Points Awarded
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="e.g. 50"
+                      value={pointsAmount}
+                      onChange={(e) => setPointsAmount(e.target.value)}
+                      required={enablePoints}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2">
+              <FormField id="edit-job-panchayath" label="Panchayath coverage">
+                <Select value={selectedPanchayath} onValueChange={setSelectedPanchayath}>
+                  <SelectTrigger id="edit-job-panchayath">
+                    <SelectValue placeholder="Choose coverage" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">🌐 All Panchayaths (Global)</SelectItem>
+                    {activePanchayaths.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name} ({p.district})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+
+              <FormField id="edit-job-ward" label="Ward coverage">
+                <Select
+                  value={selectedWard}
+                  onValueChange={setSelectedWard}
+                  disabled={selectedPanchayath === "all" || loadingWards}
+                >
+                  <SelectTrigger id="edit-job-ward">
+                    <SelectValue
+                      placeholder={
+                        selectedPanchayath === "all"
+                          ? "All Wards (Global)"
+                          : loadingWards
+                            ? "Loading…"
+                            : "Choose a ward"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">📍 All Wards (Entire Selected Panchayath)</SelectItem>
+                    {panchayathWards.map((w) => (
+                      <SelectItem key={w.id} value={w.id}>Ward {w.ward_number}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+            </div>
+
+            <div className="max-w-xs">
+              <FormField id="edit-job-slots" label="Available slots count">
+                <Input
+                  id="edit-job-slots"
+                  name="available_slots"
+                  type="number"
+                  min={Math.max(1, job.current_applied_count)}
+                  defaultValue={job.available_slots}
+                  required
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Current claimed count: <strong>{job.current_applied_count}</strong>. Minimum allowed:{" "}
+                  {Math.max(1, job.current_applied_count)}.
+                </p>
+              </FormField>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy || selectedCategories.length === 0}>
+                {busy ? "Saving updates…" : "Save Job Updates"}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       )}
     </Dialog>
@@ -581,6 +1062,7 @@ function JobDetailDialog({
 
 function AdminJobsPage() {
   const [selectedJob, setSelectedJob] = useState<AdminJob | null>(null);
+  const [editingJob, setEditingJob] = useState<AdminJob | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const { data: jobs } = useSuspenseQuery(adminJobsQueryOptions);
@@ -764,39 +1246,31 @@ function AdminJobsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
         <AdminPageHeader
           title="Jobs"
-          description="Create and schedule staff positions across panchayaths and wards."
+          description="Create, edit, and schedule staff positions across panchayaths and wards."
         />
         <Button
           onClick={() => setIsCreateOpen((prev) => !prev)}
-          className="gap-1.5 self-start sm:self-auto"
+          className="gap-2 shadow-sm"
         >
-          {isCreateOpen ? (
-            <>
-              <X className="size-4" /> Close Form
-            </>
-          ) : (
-            <>
-              <Plus className="size-4" /> Create a staff job
-            </>
-          )}
+          <Plus className="size-4" />
+          {isCreateOpen ? "Close job form" : "Create a staff job"}
         </Button>
       </div>
 
       {notice && (
-        <div className="mb-6 rounded-md bg-primary/10 p-3 text-sm text-primary font-medium">
+        <div className="mb-4 rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
           {notice}
         </div>
       )}
-
       {errorMessage && (
-        <div className="mb-6">
+        <div className="mb-4">
           <InlineError message={errorMessage} />
         </div>
       )}
 
-      {/* Performance Summary Indicators */}
+      {/* KPI Performance Section */}
       <section
-        aria-label="Job performance indicators"
+        aria-label="Jobs performance summary"
         className="mb-6 grid gap-3 sm:grid-cols-2 2xl:grid-cols-4"
       >
         <Card className="p-4">
@@ -923,7 +1397,6 @@ function AdminJobsPage() {
               <div className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-4">
                 <div className="font-semibold text-sm">Job Compensation &amp; Rewards</div>
 
-                {/* Cash Payment */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Checkbox
@@ -983,7 +1456,6 @@ function AdminJobsPage() {
                   )}
                 </div>
 
-                {/* Points */}
                 <div className="space-y-3 pt-3 border-t border-border/40">
                   <div className="flex items-center gap-2">
                     <Checkbox
@@ -1099,6 +1571,7 @@ function AdminJobsPage() {
                     onChange={(jobId, nextStatus) => void changeStatus(jobId, nextStatus)}
                     onComplete={(jobId) => void changeStatus(jobId, "completed")}
                     onSelect={(selected) => setSelectedJob(selected)}
+                    onEdit={(toEdit) => setEditingJob(toEdit)}
                   />
                 ))
               )}
@@ -1114,6 +1587,19 @@ function AdminJobsPage() {
         onStatusChange={(jobId, nextStatus) => void changeStatus(jobId, nextStatus)}
         onComplete={(jobId) => void changeStatus(jobId, "completed")}
         onApproveReward={handleApproveReward}
+        onEdit={(toEdit) => setEditingJob(toEdit)}
+      />
+
+      <JobEditDialog
+        job={editingJob}
+        onClose={() => setEditingJob(null)}
+        activeCategories={activeCategories}
+        activePanchayaths={activePanchayaths}
+        locations={locations}
+        onSuccess={async () => {
+          await queryClient.invalidateQueries({ queryKey: adminJobsQueryOptions.queryKey });
+          setNotice("Job updated successfully.");
+        }}
       />
     </>
   );
