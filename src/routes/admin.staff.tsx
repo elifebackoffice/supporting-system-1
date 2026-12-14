@@ -168,28 +168,29 @@ export function AdminStaffPage() {
       setPerformanceJobs([]);
       return;
     }
-    setLoadingPerformanceJobs(true);
-
-supabase
-  .from("job_applications")
-  .select("job_id, status, work_status, created_at, jobs(title, panchayath_id, ward_id, work_type)")
-  .eq("staff_id", performanceStaff.user_id)
-  .order("created_at", { ascending: false })
-
-
+       setLoadingPerformanceJobs(true);
+    supabase
+      .from("job_applications")
+      .select("job_id, status, work_status, created_at, jobs(title, panchayath_id, ward_id)")
+      .eq("staff_id", performanceStaff.user_id)
+      .order("created_at", { ascending: false })
       .then(({ data, error }) => {
         setLoadingPerformanceJobs(false);
-        if (error || !data) return;
+        if (error || !data) {
+          if (error) console.error("Failed to load staff jobs:", error);
+          return;
+        }
         setPerformanceJobs(
           data.map((row: any) => ({
             job_id: row.job_id,
             title: row.jobs?.title ?? "Unknown job",
             work_status: row.work_status ?? "assigned",
-            work_type: row.jobs?.work_type ?? "on_field",
-            applied_at: row.applied_at,
+            work_type: row.jobs?.panchayath_id ? panchayathName(row.jobs.panchayath_id) : "—",
+            applied_at: row.created_at,
           }))
         );
       });
+
   }, [performanceStaff]);
 
   const panchayathName = (id: string) =>
