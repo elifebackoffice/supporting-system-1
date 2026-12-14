@@ -170,14 +170,12 @@ export function AdminStaffPage() {
     }
     setLoadingPerformanceJobs(true);
 
-
-
-    
-   supabase
+supabase
   .from("job_applications")
-  .select("job_id, status, work_status, applied_at, jobs(...)")
+  .select("job_id, status, work_status, created_at, jobs(title, panchayath_id, ward_id, work_type)")
   .eq("staff_id", performanceStaff.user_id)
-  .order("applied_at", { ascending: false })
+  .order("created_at", { ascending: false })
+
 
       .then(({ data, error }) => {
         setLoadingPerformanceJobs(false);
