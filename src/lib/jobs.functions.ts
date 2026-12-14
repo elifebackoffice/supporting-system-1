@@ -6,7 +6,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 
 import { asJobsClient, type JobsClient, type JobsDatabase, type JobStatus } from "./jobs.types";
-import { claimJobSchema, jobCreateSchema, jobStatusSchema } from "./jobs.schemas";
+import {
+  claimJobSchema,
+  jobCreateSchema,
+  jobStatusSchema,
+  jobUpdateSchema,
+} from "./jobs.schemas";
 
 type BaseClient = SupabaseClient<Database>;
 
@@ -54,6 +59,7 @@ export type AdminJob = {
   completed_at: string | null;
   location: string;
   category_names: string[];
+  category_ids: string[];
   cash_reward_amount: number | null;
   cash_reward_variable: boolean;
   points_reward: number;
@@ -248,6 +254,9 @@ export const listAdminJobs = createServerFn({ method: "GET" })
         category_names: (assignmentsResult.data ?? [])
           .filter((assignment) => assignment.job_id === job.id)
           .map((assignment) => categoryNameById.get(assignment.category_id) ?? "Job category"),
+        category_ids: (assignmentsResult.data ?? [])
+          .filter((assignment) => assignment.job_id === job.id)
+          .map((assignment) => assignment.category_id),
         cash_reward_amount: job.cash_reward_amount,
         cash_reward_variable: Boolean(job.cash_reward_variable),
         points_reward: job.points_reward ?? 0,
@@ -383,6 +392,132 @@ export const createJob = createServerFn({ method: "POST" })
       await db.from("jobs").delete().eq("id", job.id);
       throw new Error("Could not finish saving the job. Please try again.");
     }
+    return { ok: true };
+  });
+
+export const updateJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => jobUpdateSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertJobAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = adminJobsClient(supabaseAdmin);
+
+    const { data: currentJob, error: currentJobError } = await db
+      .from("jobs")
+      .select("id, panchayath_id, ward_id, current_applied_count")
+      .eq("id", data.job_id)
+      .maybeSingle();
+    if (currentJobError || !currentJob) throw new Error("Could not find this job.");
+    if (data.available_slots < currentJob.current_applied_count) {
+      throw new Error("Available slots cannot be lower than the number of staff who claimed this job.");
+    }
+
+    const [existingCategoriesResult, categoriesResult, panchayathResult, wardResult] =
+      await Promise.all([
+        db
+          .from("job_category_mappings")
+          .select("category_id")
+          .eq("job_id", data.job_id),
+        db
+          .from("job_categories")
+          .select("id, is_active")
+          .in("id", data.category_ids),
+        data.panchayath_id
+          ? db
+              .from("panchayaths")
+              .select("id, is_active")
+              .eq("id", data.panchayath_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        data.panchayath_id && data.ward_id
+          ? db
+              .from("wards")
+              .select("id, panchayath_id, is_active")
+              .eq("id", data.ward_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+
+    const currentCategoryIds = (existingCategoriesResult.data ?? []).map((row) => row.category_id);
+    const currentCategorySet = new Set(currentCategoryIds);
+    const validCategories = categoriesResult.data ?? [];
+    if (
+      existingCategoriesResult.error ||
+      categoriesResult.error ||
+      validCategories.length !== data.category_ids.length ||
+      validCategories.some((category) => !category.is_active && !currentCategorySet.has(category.id))
+    ) {
+      throw new Error("Choose active job categories. Existing inactive categories can be kept or removed.");
+    }
+
+    if (
+      data.panchayath_id &&
+      (panchayathResult.error ||
+        !panchayathResult.data ||
+        (!panchayathResult.data.is_active && data.panchayath_id !== currentJob.panchayath_id))
+    ) {
+      throw new Error("Choose an active panchayath.");
+    }
+    if (
+      data.ward_id &&
+      (!data.panchayath_id ||
+        wardResult.error ||
+        !wardResult.data ||
+        wardResult.data.panchayath_id !== data.panchayath_id ||
+        (!wardResult.data.is_active && data.ward_id !== currentJob.ward_id))
+    ) {
+      throw new Error("Choose an active ward in the selected panchayath.");
+    }
+
+    const { data: updatedJob, error: updateError } = await db
+      .from("jobs")
+      .update({
+        title: data.title,
+        short_description: data.short_description,
+        start_date: data.start_date,
+        end_date: data.end_date,
+        panchayath_id: data.panchayath_id ?? null,
+        ward_id: data.ward_id ?? null,
+        available_slots: data.available_slots,
+        cash_reward_amount: data.cash_reward_amount ?? null,
+        cash_reward_variable: data.cash_reward_variable,
+        points_reward: data.points_reward,
+      })
+      .eq("id", data.job_id)
+      .select("id")
+      .maybeSingle();
+    if (updateError || !updatedJob) throw new Error("Could not update this job.");
+
+    const { error: detailsError } = await db.from("job_private_details").upsert(
+      {
+        job_id: data.job_id,
+        job_explanation: data.job_explanation,
+        contact_person_name: data.contact_person_name,
+        contact_phone_number: data.contact_phone_number,
+      },
+      { onConflict: "job_id" },
+    );
+    if (detailsError) throw new Error("The job was updated, but its private details could not be saved.");
+
+    const categoriesToAdd = data.category_ids.filter((id) => !currentCategorySet.has(id));
+    const nextCategorySet = new Set(data.category_ids);
+    const categoriesToRemove = currentCategoryIds.filter((id) => !nextCategorySet.has(id));
+    if (categoriesToAdd.length > 0) {
+      const { error: insertError } = await db
+        .from("job_category_mappings")
+        .insert(categoriesToAdd.map((category_id) => ({ job_id: data.job_id, category_id })));
+      if (insertError) throw new Error("The job was updated, but its categories could not be saved.");
+    }
+    if (categoriesToRemove.length > 0) {
+      const { error: deleteError } = await db
+        .from("job_category_mappings")
+        .delete()
+        .eq("job_id", data.job_id)
+        .in("category_id", categoriesToRemove);
+      if (deleteError) throw new Error("The job was updated, but its categories could not be saved.");
+    }
+
     return { ok: true };
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getRemainingSlots, hasOpenSlot, parseJobClaimResult } from "./job-utils";
-import { jobCreateSchema, jobStatusSchema } from "./jobs.schemas";
+import { jobCreateSchema, jobStatusSchema, jobUpdateSchema } from "./jobs.schemas";
 
 const validJob = {
   title: "Community outreach",
@@ -28,6 +28,19 @@ describe("job management rules", () => {
     expect(jobStatusSchema.safeParse({ job_id: jobId, status: "completed" }).success).toBe(true);
     expect(
       jobCreateSchema.safeParse({ ...validJob, panchayath_id: null, ward_id: validJob.ward_id }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a valid job update and rejects invalid dates or duplicate categories", () => {
+    const update = { ...validJob, job_id: "123e4567-e89b-12d3-a456-426614174003" };
+    expect(jobUpdateSchema.safeParse(update).success).toBe(true);
+    expect(
+      jobUpdateSchema.safeParse({ ...update, start_date: "2026-12-12", end_date: "2026-12-11" })
+        .success,
+    ).toBe(false);
+    expect(
+      jobUpdateSchema.safeParse({ ...update, category_ids: [...validJob.category_ids, ...validJob.category_ids] })
+        .success,
     ).toBe(false);
   });
 
