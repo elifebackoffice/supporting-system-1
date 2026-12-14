@@ -851,7 +851,7 @@ function StaffDashboardPage() {
                 <SelectContent>
                   <SelectItem value="assigned">Assigned / In Progress</SelectItem>
                   <SelectItem value="completed">Completed (Finished Work)</SelectItem>
-                  <SelectItem value="unable_to_complete">Unable to Complete</SelectItem>
+                  <SelectItem value="unable_to_complete">Complete</SelectItem>
                 </SelectContent>
               </Select>
             </div>
