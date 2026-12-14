@@ -33,6 +33,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+import {
+  Briefcase,
+  MapPin,
+  Calendar,
+  Phone,
+  User,
+  CheckCircle2,
+  Clock,
+  Clock3,
+  Loader2,
+  Filter,
+  LogOut,
+  Layers,
+  Wallet,
+  Coins,
+  IndianRupee,
+  Award,
+  Sparkles,
+  Check,
+  ChevronRight,
+  History,
+  ArrowUpRight,
+} from "lucide-react";
+
+
 import { Textarea } from "@/components/ui/textarea";
 import {
   Calendar,
