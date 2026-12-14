@@ -318,6 +318,13 @@ function ClaimedJobCard({
           </div>
         )}
 
+        {/* Payment / Reward Details */}
+        <JobPaymentDetails job={job} />
+
+        {/* Work Status & Notes */}
+        <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
+
+        
         {/* Work Status & Notes */}
         <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
