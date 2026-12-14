@@ -45,6 +45,7 @@ import {
   Clock3,
   Loader2,
   Filter,
+  Lock,
   LogOut,
   Layers,
   Wallet,
