@@ -1068,6 +1068,16 @@ function AdminJobsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const { data: jobs } = useSuspenseQuery(adminJobsQueryOptions);
+  // Separate active vs completed jobs
+  const activeJobs = jobs.filter((job) => job.status !== "completed");
+  const completedJobs = jobs.filter((job) => job.status === "completed");
+
+  const displayedJobs =
+    jobsTab === "completed"
+      ? completedJobs
+      : jobsTab === "all"
+        ? jobs
+        : activeJobs;
   const { data: categories } = useSuspenseQuery(categoriesQueryOptions);
   const { data: locations } = useSuspenseQuery(locationsQueryOptions);
   const queryClient = useQueryClient();
