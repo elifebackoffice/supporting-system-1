@@ -93,7 +93,7 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
           Payment / Reward
         </span>
       </div>
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
         {hasCash && (
           <Badge variant="secondary" className="gap-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold px-2 py-0.5">
             <IndianRupee className="h-3.5 w-3.5" />
@@ -118,7 +118,6 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
           <span className="text-[11px] text-muted-foreground italic">No reward specified</span>
         )}
       </div>
-
 
       {job.reward_approved_at && (
         <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium pt-1 border-t border-border/40 flex items-center justify-between">
@@ -333,7 +332,6 @@ function JobDurationCounter({
   );
 }
 
-
 function ClaimedJobCard({
   job,
   onOpenStatusModal,
@@ -345,25 +343,23 @@ function ClaimedJobCard({
 
   return (
     <Card id={`job-${job.id}`} className="flex flex-col justify-between border-2 border-primary/25 bg-gradient-to-b from-card via-card to-primary/5 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-primary/40 rounded-xl overflow-hidden">
-
-   <CardHeader className="pb-2.5 bg-muted/20 border-b border-border/40">
-  <div className="flex items-start justify-between gap-2">
-    <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
-    {isCompleted ? (
-      <Badge variant="outline" className="border-emerald-600 bg-emerald-100 text-emerald-800 text-xs font-bold dark:bg-emerald-950/60 dark:text-emerald-300">
-        <Check className="mr-1 h-3.5 w-3.5" /> Completed
-      </Badge>
-    ) : (
-      <Badge className="bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm">
-        <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> In Progress
-      </Badge>
-    )}
-  </div>
-  <CardDescription className="line-clamp-2 text-xs text-muted-foreground mt-1">
-    {job.short_description}
-  </CardDescription>
-</CardHeader>
-
+      <CardHeader className="pb-2.5 bg-muted/20 border-b border-border/40">
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+          {isCompleted ? (
+            <Badge variant="outline" className="border-emerald-600 bg-emerald-100 text-emerald-800 text-xs font-bold dark:bg-emerald-950/60 dark:text-emerald-300">
+              <Check className="mr-1 h-3.5 w-3.5" /> Completed
+            </Badge>
+          ) : (
+            <Badge className="bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm">
+              <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> In Progress
+            </Badge>
+          )}
+        </div>
+        <CardDescription className="line-clamp-2 text-xs text-muted-foreground mt-1">
+          {job.short_description}
+        </CardDescription>
+      </CardHeader>
 
       <CardContent className="space-y-3 pb-3 text-xs">
         {job.category_names.length > 0 && (
@@ -432,7 +428,7 @@ function ClaimedJobCard({
           </div>
         )}
 
-               {/* Payment / Reward Details */}
+        {/* Payment / Reward Details */}
         <JobPaymentDetails job={job} />
 
         {/* Live Elapsed Time Counter */}
@@ -444,7 +440,6 @@ function ClaimedJobCard({
 
         {/* Work Status & Notes */}
         <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
-
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Work Status:</span>
             <Badge variant="secondary" className="capitalize text-[11px]">
@@ -487,15 +482,18 @@ function StaffDashboardPage() {
   const [activeTab, setActiveTab] = useState<"available" | "claimed" | "completed">("available");
 
   const [profileOpen, setProfileOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const { data: staffProfile, isLoading: loadingProfile } = useQuery({
     queryKey: ["staff-profile-details"],
     queryFn: () => getStaffProfileDetails(),
-    enabled: !checkingAuth && profileOpen,
+    enabled: !checkingAuth,
   });
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editFormData, setEditFormData] = useState({
+    avatar_url: "",
     full_address: "",
     whatsapp_number: "",
     marital_status: "married",
@@ -512,6 +510,7 @@ function StaffDashboardPage() {
   function startEditing() {
     if (!staffProfile) return;
     setEditFormData({
+      avatar_url: staffProfile.avatar_url || "",
       full_address: staffProfile.full_address || "",
       whatsapp_number: staffProfile.whatsapp_number || "",
       marital_status: staffProfile.marital_status || "married",
@@ -525,6 +524,87 @@ function StaffDashboardPage() {
       job_preferences: Array.isArray(staffProfile.selected_categories) ? staffProfile.selected_categories : [],
     });
     setIsEditingProfile(true);
+  }
+
+  async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Please select an image smaller than 5MB.");
+      return;
+    }
+
+    try {
+      setUploadingPhoto(true);
+
+      // Convert & resize image to JPEG max 800px to respect storage limits
+      const compressedBlob = await new Promise<Blob>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let width = img.width;
+            let height = img.height;
+            const maxDim = 800;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return reject(new Error("Canvas context error"));
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob(
+              (blob) => {
+                if (blob) resolve(blob);
+                else reject(new Error("Compression failed"));
+              },
+              "image/jpeg",
+              0.85,
+            );
+          };
+          img.onerror = () => reject(new Error("Failed to load image"));
+          img.src = event.target?.result as string;
+        };
+        reader.onerror = () => reject(new Error("Failed to read file"));
+        reader.readAsDataURL(file);
+      });
+
+      const { data: authData } = await supabase.auth.getUser();
+      const userId = authData?.user?.id;
+      if (!userId) throw new Error("Not authenticated");
+
+      const filePath = `${userId}/avatar-${Date.now()}.jpg`;
+      const { error: uploadError } = await supabase.storage
+        .from("staff-profile-images")
+        .upload(filePath, compressedBlob, {
+          upsert: true,
+          contentType: "image/jpeg",
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: signedData, error: signError } = await supabase.storage
+        .from("staff-profile-images")
+        .createSignedUrl(filePath, 60 * 60 * 24 * 365);
+
+      if (signError || !signedData?.signedUrl) throw signError || new Error("Failed to get photo URL");
+
+      setEditFormData((prev) => ({ ...prev, avatar_url: signedData.signedUrl }));
+      toast.success("Photo uploaded! Click 'Save Changes' to update your profile.");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload photo.");
+    } finally {
+      setUploadingPhoto(false);
+    }
   }
 
   const saveProfileMutation = useMutation({
@@ -694,13 +774,24 @@ function StaffDashboardPage() {
             <Button
               variant="outline"
               size="sm"
+              className="gap-2 px-2.5"
               onClick={() => {
                 setIsEditingProfile(false);
                 setProfileOpen(true);
               }}
             >
-              <User className="mr-1.5 h-3.5 w-3.5" />
-              My Profile
+              {staffProfile?.avatar_url ? (
+                <img
+                  src={staffProfile.avatar_url}
+                  alt={staffProfile.full_name || "Profile"}
+                  className="h-5 w-5 rounded-full object-cover ring-1 ring-border"
+                />
+              ) : (
+                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                  {staffProfile?.full_name ? staffProfile.full_name.charAt(0).toUpperCase() : <User className="h-3 w-3" />}
+                </div>
+              )}
+              <span>My Profile</span>
             </Button>
             <Button
               variant="outline"
@@ -1138,7 +1229,7 @@ function StaffDashboardPage() {
             </DialogTitle>
             <DialogDescription>
               {isEditingProfile
-                ? "Update your contact details, address, and work preferences below."
+                ? "Update your photo, contact details, address, and work preferences below."
                 : "Your registration information, location jurisdiction, and selected preferences."}
             </DialogDescription>
           </DialogHeader>
@@ -1152,6 +1243,47 @@ function StaffDashboardPage() {
             isEditingProfile ? (
               /* --- EDIT PROFILE MODE --- */
               <div className="space-y-4 py-1 text-sm">
+                {/* Photo Upload in Edit Mode */}
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-muted/20 p-4 text-center">
+                  <div className="relative">
+                    {editFormData.avatar_url || staffProfile?.avatar_url ? (
+                      <img
+                        src={editFormData.avatar_url || staffProfile?.avatar_url}
+                        alt="Profile preview"
+                        className="h-20 w-20 rounded-full object-cover ring-2 ring-primary/40 shadow-sm"
+                      />
+                    ) : (
+                      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground ring-2 ring-border">
+                        <User className="h-8 w-8" />
+                      </div>
+                    )}
+
+                    <label
+                      htmlFor="avatar-upload"
+                      className="absolute bottom-0 right-0 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow hover:bg-primary/90 transition-colors"
+                      title="Upload photo"
+                    >
+                      {uploadingPhoto ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Camera className="h-3.5 w-3.5" />
+                      )}
+                    </label>
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingPhoto}
+                      onChange={handlePhotoSelected}
+                    />
+                  </div>
+                  <label htmlFor="avatar-upload" className="mt-2 text-xs font-semibold text-primary hover:underline cursor-pointer">
+                    {uploadingPhoto ? "Uploading..." : "Change Profile Photo"}
+                  </label>
+                  <p className="text-[11px] text-muted-foreground">Supports JPG / PNG (under 5MB)</p>
+                </div>
+
                 <div className="rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
                   Name, Mobile Number, DOB, and Panchayath / Ward cannot be changed directly. Contact your admin for location or name updates.
                 </div>
@@ -1326,6 +1458,50 @@ function StaffDashboardPage() {
             ) : (
               /* --- VIEW PROFILE MODE --- */
               <div className="space-y-5 text-sm">
+                {/* Profile Photo Header Card */}
+                <div className="flex flex-col items-center justify-center rounded-xl border bg-gradient-to-b from-muted/40 to-muted/10 p-5 text-center">
+                  <div
+                    className="relative group cursor-pointer"
+                    onClick={() => {
+                      if (staffProfile.avatar_url) setLightboxOpen(true);
+                    }}
+                  >
+                    {staffProfile.avatar_url ? (
+                      <div className="relative">
+                        <img
+                          src={staffProfile.avatar_url}
+                          alt={staffProfile.full_name || "Staff Photo"}
+                          className="h-24 w-24 rounded-full object-cover ring-4 ring-background shadow-md transition-transform duration-200 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                          <Maximize2 className="h-5 w-5 text-white" />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-2xl font-bold text-primary ring-4 ring-background shadow-md">
+                        {staffProfile.full_name ? (
+                          staffProfile.full_name.charAt(0).toUpperCase()
+                        ) : (
+                          <User className="h-10 w-10 text-muted-foreground" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <h3 className="mt-2.5 text-base font-bold text-foreground">
+                    {staffProfile.full_name || "Staff Member"}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">+91 {staffProfile.mobile_number || "—"}</p>
+                  {staffProfile.avatar_url && (
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                    >
+                      <Maximize2 className="h-3 w-3" /> Click photo to enlarge
+                    </button>
+                  )}
+                </div>
+
                 {/* Personal Information */}
                 <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
                   <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
@@ -1422,6 +1598,22 @@ function StaffDashboardPage() {
               </>
             )}
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Lightbox / Full-screen Photo Dialog */}
+      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+        <DialogContent className="max-w-md border-none bg-black/90 p-3 text-white shadow-2xl sm:max-w-lg backdrop-blur-md">
+          <div className="flex flex-col items-center justify-center p-2">
+            <img
+              src={staffProfile?.avatar_url || ""}
+              alt={staffProfile?.full_name || "Profile Photo"}
+              className="max-h-[75vh] w-auto max-w-full rounded-lg object-contain shadow-2xl"
+            />
+            <p className="mt-3 text-xs text-zinc-300 font-medium">
+              {staffProfile?.full_name || "Profile Photo"}
+            </p>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
