@@ -758,57 +758,94 @@ function StaffDashboardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-          <div>
+          <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-3 sm:px-4">
+          {/* Brand & Status */}
+          <div className="min-w-0 pr-2">
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-foreground">Staff Portal</h1>
-              <Badge variant="outline" className="text-xs">
-                Active Staff
+              <h1 className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
+                Staff Portal
+              </h1>
+              <Badge
+                variant="outline"
+                className="hidden border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-600 sm:inline-flex dark:text-emerald-400"
+              >
+                Active
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">View matching jobs and manage your assignments</p>
+            <p className="hidden text-xs text-muted-foreground sm:block">
+              View matching jobs and manage your assignments
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 px-2.5"
+          {/* Action Controls & Gradient Profile */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Prominent Gradient Profile Button */}
+            <button
+              type="button"
               onClick={() => {
                 setIsEditingProfile(false);
                 setProfileOpen(true);
               }}
+              className="group relative flex items-center gap-2 rounded-full border border-purple-500/30 bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 p-1 text-white shadow-sm transition-all hover:scale-105 hover:shadow-md hover:ring-2 hover:ring-purple-400/40 active:scale-95 sm:px-3 sm:py-1.5"
+              title="Open My Profile"
             >
-              {staffProfile?.avatar_url ? (
-                <img
-                  src={staffProfile.avatar_url}
-                  alt={staffProfile.full_name || "Profile"}
-                  className="h-5 w-5 rounded-full object-cover ring-1 ring-border"
-                />
-              ) : (
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
-                  {staffProfile?.full_name ? staffProfile.full_name.charAt(0).toUpperCase() : <User className="h-3 w-3" />}
-                </div>
-              )}
-              <span>My Profile</span>
-            </Button>
+              <div className="relative">
+                {staffProfile?.avatar_url ? (
+                  <img
+                    src={staffProfile.avatar_url}
+                    alt={staffProfile.full_name || "Profile"}
+                    className="h-8 w-8 rounded-full object-cover ring-2 ring-white/60 shadow-sm"
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white ring-2 ring-white/40 backdrop-blur-sm">
+                    {staffProfile?.full_name ? (
+                      staffProfile.full_name.charAt(0).toUpperCase()
+                    ) : (
+                      <User className="h-4 w-4" />
+                    )}
+                  </div>
+                )}
+                {/* Active Indicator Dot */}
+                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 shadow-sm" />
+              </div>
+
+              <div className="hidden text-left sm:block">
+                <p className="text-xs font-semibold leading-none text-white">
+                  {staffProfile?.full_name?.split(" ")[0] || "My Profile"}
+                </p>
+                <p className="text-[10px] text-white/80">View Details</p>
+              </div>
+            </button>
+
+            {/* Refresh Button */}
             <Button
               variant="outline"
               size="sm"
               onClick={() => refetch()}
               disabled={isLoading || isRefetching}
+              className="h-9 w-9 p-0 sm:h-9 sm:w-auto sm:px-2.5"
+              title="Refresh Jobs"
             >
-              <RotateCw className={`mr-1.5 h-3.5 w-3.5 ${isRefetching ? "animate-spin" : ""}`} />
-              Refresh
+              <RotateCw className={`h-3.5 w-3.5 ${isRefetching ? "animate-spin" : ""} sm:mr-1.5`} />
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleSignOut} className="text-muted-foreground">
-              <LogOut className="mr-1.5 h-3.5 w-3.5" />
-              Sign Out
+
+            {/* Sign Out Button */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSignOut}
+              className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive sm:h-9 sm:w-auto sm:px-2.5"
+              title="Sign Out"
+            >
+              <LogOut className="h-3.5 w-3.5 sm:mr-1.5" />
+              <span className="hidden sm:inline">Sign Out</span>
             </Button>
           </div>
         </div>
       </header>
+
 
       <main className="mx-auto max-w-5xl px-4 py-6">
         {/* Clickable Wallets Grid */}
