@@ -1550,47 +1550,84 @@ function AdminJobsPage() {
       )}
 
       {/* Table Section */}
-      <section aria-labelledby="jobs-table-heading">
-        <Card className="overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Job Title</TableHead>
-                <TableHead>Location &amp; Dates</TableHead>
-                <TableHead>Categories</TableHead>
-                <TableHead>Rewards</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Slots</TableHead>
-                <TableHead>Applicants</TableHead>
-                <TableHead>Claim speed</TableHead>
-                <TableHead>Schedule</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {jobs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">
-                    No jobs created yet. Click "+ Create a staff job" to post the first position.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                jobs.map((job) => (
-                  <JobRow
-                    key={job.id}
-                    job={job}
-                    busy={busy}
-                    onChange={(jobId, nextStatus) => void changeStatus(jobId, nextStatus)}
-                    onComplete={(jobId) => void changeStatus(jobId, "completed")}
-                    onSelect={(selected) => setSelectedJob(selected)}
-                    onEdit={(toEdit) => setEditingJob(toEdit)}
-                  />
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </Card>
+          {/* Jobs Tabs & Table Section */}
+      <section aria-labelledby="jobs-table-heading" className="space-y-4">
+        <Tabs
+          value={jobsTab}
+          onValueChange={(val) => setJobsTab(val as "active" | "completed" | "all")}
+          className="w-full"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <TabsList className="grid grid-cols-3 w-full sm:w-[420px]">
+              <TabsTrigger value="active" className="gap-2">
+                Active Jobs
+                <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
+                  {activeJobs.length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger value="completed" className="gap-2">
+                Completed
+                <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
+                  {completedJobs.length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger value="all" className="gap-2">
+                All Jobs
+                <Badge variant="outline" className="px-1.5 py-0 text-[11px]">
+                  {jobs.length}
+                </Badge>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value={jobsTab} className="mt-4">
+            <Card className="overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Job Title</TableHead>
+                    <TableHead>Location &amp; Dates</TableHead>
+                    <TableHead>Categories</TableHead>
+                    <TableHead>Rewards</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Slots</TableHead>
+                    <TableHead>Applicants</TableHead>
+                    <TableHead>Claim speed</TableHead>
+                    <TableHead>Schedule</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {displayedJobs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={10} className="py-12 text-center text-muted-foreground">
+                        {jobsTab === "completed"
+                          ? "No completed jobs yet. Jobs marked as completed will appear here."
+                          : jobsTab === "active"
+                            ? "No active jobs. Click '+ Create a staff job' above to post a new position."
+                            : "No jobs created yet."}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    displayedJobs.map((job) => (
+                      <JobRow
+                        key={job.id}
+                        job={job}
+                        busy={busy}
+                        onChange={(jobId, nextStatus) => void changeStatus(jobId, nextStatus)}
+                        onComplete={(jobId) => void changeStatus(jobId, "completed")}
+                        onSelect={(selected) => setSelectedJob(selected)}
+                        onEdit={(toEdit) => setEditingJob(toEdit)}
+                      />
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </section>
+
 
       <JobDetailDialog
         job={selectedJob}
