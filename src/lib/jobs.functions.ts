@@ -722,7 +722,8 @@ export const listStaffJobs = createServerFn({ method: "GET" })
             }
           : null,
         is_claimed: !!app,
-        ...(app ? { application_id: app.id } : {}),
+             ...(app ? { application_id: app.id } : {}),
+        claimed_at: app?.created_at ?? null, // ✅ Place here inside the object
         work_status: (app?.work_status as any) ?? "assigned",
         remarks: app?.remarks ?? null,
         status_updated_at: app?.status_updated_at ?? null,
@@ -732,9 +733,9 @@ export const listStaffJobs = createServerFn({ method: "GET" })
       };
     });
   });
-        claimed_at: app?.created_at ?? null,
 
 export const claimJob = createServerFn({ method: "POST" })
+
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => claimJobSchema.parse(input))
   .handler(async ({ data, context }) => {
