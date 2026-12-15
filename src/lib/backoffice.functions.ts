@@ -320,7 +320,8 @@ export const getStaffProfileDetails = createServerFn({ method: "GET" })
       | { id: string; name: string; district: string }
       | undefined;
 
-    return {
+        return {
+      avatar_url: (meta["avatar_url"] as string) || "",
       full_name: profile?.full_name || meta["full_name"] || "",
       mobile_number: profile?.mobile_number || "",
       email: authData.user.email || "",
@@ -343,7 +344,6 @@ export const getStaffProfileDetails = createServerFn({ method: "GET" })
       is_active: staffMember?.is_active ?? true,
       created_at: staffMember?.created_at || authData.user.created_at,
     };
-  });
 
 
 export const updateStaffOwnProfile = createServerFn({ method: "POST" })
