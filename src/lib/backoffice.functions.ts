@@ -344,7 +344,7 @@ export const getStaffProfileDetails = createServerFn({ method: "GET" })
       is_active: staffMember?.is_active ?? true,
       created_at: staffMember?.created_at || authData.user.created_at,
     };
-
+ });
 
 export const updateStaffOwnProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
