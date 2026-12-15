@@ -350,6 +350,7 @@ export const updateStaffOwnProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     (input: {
+      avatar_url?: string;
       full_address: string;
       whatsapp_number: string;
       marital_status: string;
@@ -377,6 +378,7 @@ export const updateStaffOwnProfile = createServerFn({ method: "POST" })
     const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(context.userId, {
       user_metadata: {
         ...currentMeta,
+        ...(data.avatar_url !== undefined ? { avatar_url: data.avatar_url } : {}),
         full_address: data.full_address,
         whatsapp_number: data.whatsapp_number,
         marital_status: data.marital_status,
