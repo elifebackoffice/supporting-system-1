@@ -151,7 +151,7 @@ export const Route = createFileRoute("/admin/staff")({
 
 export function AdminStaffPage() {
   const { access } = getRouteApi("/admin").useRouteContext();
-  const canManageStaff = canAccessModule(access.role, "staff");
+  const canManageStaff = canAccessModule(access.role, access.permissions, "staff:manage");
   const queryClient = useQueryClient();
 
   const { data: locations } = useSuspenseQuery(locationsQueryOptions);
@@ -293,7 +293,7 @@ export function AdminStaffPage() {
               start_date: j?.start_date ?? null,
               end_date: j?.end_date ?? null,
               panchayath_name: p,
-              ward_number: w,
+              ward_number: String(w),
               work_status: row.work_status ?? row.status ?? "applied",
               work_type: p !== "—" ? `${p} (W${w})` : "General",
               applied_at: row.created_at,
@@ -448,7 +448,7 @@ export function AdminStaffPage() {
 
     const parsed = staffCreateSchema.safeParse(raw);
     if (!parsed.success) {
-      setErrorMessage(parsed.error.errors[0]?.message || "Invalid input.");
+      setErrorMessage(parsed.error.issues[0]?.message || "Invalid input.");
       setBusy(false);
       return;
     }
@@ -1544,7 +1544,7 @@ export function AdminStaffPage() {
               <FormField
                 id="edit-job-categories"
                 label="Job Categories (Multiple)"
-                description="Staff will receive jobs matching any of their selected categories."
+                hint="Staff will receive jobs matching any of their selected categories."
               >
                 <div className="flex flex-wrap gap-2 pt-1">
                   {categories.map((c) => {
@@ -1702,7 +1702,7 @@ export function AdminStaffPage() {
               <FormField
                 id="staff-mobile"
                 label="Mobile Number"
-                description="Must be a valid 10-digit Indian mobile number."
+                hint="Must be a valid 10-digit Indian mobile number."
               >
                 <div className="flex">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm">

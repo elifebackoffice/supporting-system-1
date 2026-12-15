@@ -2,6 +2,7 @@ import { useState, type FormEvent, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import {
   AlertTriangle,
   Award,
@@ -67,7 +68,18 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AdminJob } from "@/lib/jobs.functions";
 import type { JobStatus } from "@/lib/jobs.types";
 
+const jobsSearchSchema = z.object({
+  tab: z.string().default("active").catch("active"),
+});
+
+type JobsTab = "active" | "completed" | "all";
+
+function normalizeJobsTab(value: string): JobsTab {
+  return value === "completed" || value === "all" ? value : "active";
+}
+
 export const Route = createFileRoute("/admin/jobs")({
+  validateSearch: jobsSearchSchema,
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(adminJobsQueryOptions),
@@ -1066,6 +1078,15 @@ function AdminJobsPage() {
   const [selectedJob, setSelectedJob] = useState<AdminJob | null>(null);
   const [editingJob, setEditingJob] = useState<AdminJob | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const jobsTab = normalizeJobsTab(tab);
+  const setJobsTab = (nextTab: JobsTab) => {
+    void navigate({
+      to: ".",
+      search: (previous) => ({ ...previous, tab: nextTab }),
+    });
+  };
 
   const { data: jobs } = useSuspenseQuery(adminJobsQueryOptions);
   // Separate active vs completed jobs
