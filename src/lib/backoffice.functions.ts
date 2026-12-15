@@ -190,20 +190,27 @@ export const updateStaffMember = createServerFn({ method: "POST" })
 
 
 // Public Panchayaths List (used by /staff/login registration tab)
-export const listPublicPanchayaths = createServerFn({ method: "GET" }).handler(async () => {
+export const listPublicLocations = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("panchayaths")
-    .select("id, name, district")
-    .eq("is_active", true)
-    .order("name", { ascending: true });
+  const [{ data: panchayaths }, { data: wards }] = await Promise.all([
+    supabaseAdmin
+      .from("panchayaths")
+      .select("id, name, district, ward_count")
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+    supabaseAdmin
+      .from("wards")
+      .select("id, panchayath_id, ward_number")
+      .eq("is_active", true)
+      .order("ward_number", { ascending: true }),
+  ]);
 
-  if (error) {
-    throw new Error("Failed to load panchayaths.");
-  }
-
-  return data ?? [];
+  return {
+    panchayaths: panchayaths ?? [],
+    wards: wards ?? [],
+  };
 });
+
 
 export const getStaffProfileDetails = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
