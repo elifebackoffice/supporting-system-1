@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -265,47 +266,47 @@ function ClaimedJobCard({
           </div>
         </div>
 
-      {/* Revealed Private Details */}
-{job.details ? (
-  <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5 space-y-2.5 text-foreground overflow-hidden w-full min-w-0">
-    <div className="flex items-center justify-between gap-2 border-b border-primary/10 pb-1.5">
-      <p className="font-semibold text-primary text-[11px] uppercase tracking-wider flex items-center gap-1.5">
-        <Lock className="h-3 w-3 shrink-0" />
-        Confidential Job Details
-      </p>
-    </div>
+        {/* Revealed Private Details */}
+        {job.details ? (
+          <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5 space-y-2.5 text-foreground overflow-hidden w-full min-w-0">
+            <div className="flex items-center justify-between gap-2 border-b border-primary/10 pb-1.5">
+              <p className="font-semibold text-primary text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                <Lock className="h-3 w-3 shrink-0" />
+                Confidential Job Details
+              </p>
+            </div>
 
-    {job.details.job_explanation && (
-      <div className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto rounded bg-background/50 p-2 border border-border/40">
-        {job.details.job_explanation}
-      </div>
-    )}
+            {job.details.job_explanation && (
+              <div className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto rounded bg-background/50 p-2 border border-border/40">
+                {job.details.job_explanation}
+              </div>
+            )}
 
-    <div className="pt-1 grid grid-cols-1 gap-1.5 text-xs">
-      {job.details.contact_person_name && (
-        <div className="flex items-center gap-2 min-w-0">
-          <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <span className="font-medium truncate">{job.details.contact_person_name}</span>
-        </div>
-      )}
-      {job.details.contact_phone_number && (
-        <div className="flex items-center gap-2 min-w-0">
-          <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <a
-            href={`tel:${job.details.contact_phone_number}`}
-            className="font-medium text-primary hover:underline truncate"
-          >
-            {job.details.contact_phone_number}
-          </a>
-        </div>
-      )}
-    </div>
-  </div>
-) : (
-  <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-    Loading contact details...
-  </div>
-)}
+            <div className="pt-1 grid grid-cols-1 gap-1.5 text-xs">
+              {job.details.contact_person_name && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="font-medium truncate">{job.details.contact_person_name}</span>
+                </div>
+              )}
+              {job.details.contact_phone_number && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <a
+                    href={`tel:${job.details.contact_phone_number}`}
+                    className="font-medium text-primary hover:underline truncate"
+                  >
+                    {job.details.contact_phone_number}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+            Loading contact details...
+          </div>
+        )}
 
         {/* Payment / Reward Details */}
         <JobPaymentDetails job={job} />
@@ -323,7 +324,7 @@ function ClaimedJobCard({
               <span className="font-medium text-foreground">Notes:</span> {job.remarks}
             </div>
           )}
-                {job.status_updated_at && (
+          {job.status_updated_at && (
             <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <Clock3 className="h-3 w-3" />
               Updated {new Date(job.status_updated_at).toLocaleDateString()}
@@ -346,7 +347,6 @@ function ClaimedJobCard({
     </Card>
   );
 }
-
 
 function StaffDashboardPage() {
   const navigate = useNavigate();
@@ -562,7 +562,10 @@ function StaffDashboardPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setProfileOpen(true)}
+              onClick={() => {
+                setIsEditingProfile(false);
+                setProfileOpen(true);
+              }}
             >
               <User className="mr-1.5 h-3.5 w-3.5" />
               My Profile
@@ -1002,7 +1005,9 @@ function StaffDashboardPage() {
               <User className="h-5 w-5 text-primary" /> Staff Profile Details
             </DialogTitle>
             <DialogDescription>
-              Your registration information, location jurisdiction, and selected preferences.
+              {isEditingProfile
+                ? "Update your contact details, address, and work preferences below."
+                : "Your registration information, location jurisdiction, and selected preferences."}
             </DialogDescription>
           </DialogHeader>
 
@@ -1012,72 +1017,250 @@ function StaffDashboardPage() {
               <p className="mt-2 text-xs">Loading profile information...</p>
             </div>
           ) : staffProfile ? (
-            <div className="space-y-5 text-sm">
-              {/* Personal Details */}
-              <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
-                <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
-                  Personal Information
-                </h4>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div><span className="text-muted-foreground">Name:</span> <p className="font-medium">{staffProfile.full_name || "—"}</p></div>
-                  <div><span className="text-muted-foreground">Mobile:</span> <p className="font-medium">+91 {staffProfile.mobile_number || "—"}</p></div>
-                  <div><span className="text-muted-foreground">WhatsApp:</span> <p className="font-medium">{staffProfile.whatsapp_number ? `+91 ${staffProfile.whatsapp_number}` : "—"}</p></div>
-                  <div><span className="text-muted-foreground">Email:</span> <p className="font-medium">{staffProfile.email || "—"}</p></div>
-                  <div><span className="text-muted-foreground">DOB:</span> <p className="font-medium">{staffProfile.date_of_birth || "—"}</p></div>
-                  <div><span className="text-muted-foreground">Marital Status:</span> <p className="font-medium capitalize">{staffProfile.marital_status || "—"}</p></div>
-                  <div className="col-span-2"><span className="text-muted-foreground">Education:</span> <p className="font-medium">{staffProfile.education || "—"}</p></div>
+            isEditingProfile ? (
+              /* --- EDIT PROFILE MODE --- */
+              <div className="space-y-4 py-1 text-sm">
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
+                  Name, Mobile Number, DOB, and Panchayath / Ward cannot be changed directly. Contact your admin for location or name updates.
+                </div>
+
+                {/* Full Address */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase">
+                    Full Address (പൂർണ്ണ വിലാസം) *
+                  </label>
+                  <Textarea
+                    rows={3}
+                    className="text-xs"
+                    value={editFormData.full_address}
+                    onChange={(e) => setEditFormData({ ...editFormData, full_address: e.target.value })}
+                    placeholder="House name, street, post office..."
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  {/* WhatsApp */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">WhatsApp Number</label>
+                    <div className="flex items-center">
+                      <span className="inline-flex h-9 items-center rounded-l-md border border-r-0 border-input bg-muted px-2.5 text-xs text-muted-foreground">
+                        +91
+                      </span>
+                      <Input
+                        className="rounded-l-none h-9 text-xs"
+                        maxLength={10}
+                        value={editFormData.whatsapp_number}
+                        onChange={(e) =>
+                          setEditFormData({ ...editFormData, whatsapp_number: e.target.value.replace(/\D/g, "") })
+                        }
+                        placeholder="10-digit number"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Education */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">Educational Qualification</label>
+                    <Select
+                      value={editFormData.education}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, education: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="SSLC">SSLC (10th Standard)</SelectItem>
+                        <SelectItem value="Plus Two">Plus Two / Higher Secondary</SelectItem>
+                        <SelectItem value="Diploma">Diploma / Polytechnic</SelectItem>
+                        <SelectItem value="Degree / Graduate">Degree / Graduate</SelectItem>
+                        <SelectItem value="Post Graduate">Post Graduate (PG)</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Marital Status */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">Marital Status</label>
+                    <Select
+                      value={editFormData.marital_status}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, marital_status: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="married">Married (വിവാഹിത)</SelectItem>
+                        <SelectItem value="unmarried">Unmarried (അവിവാഹിത)</SelectItem>
+                        <SelectItem value="divorced">Divorced (വിവാഹമോചിത)</SelectItem>
+                        <SelectItem value="widow">Widow (വിധവ)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Daily Availability */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">Daily Available Time</label>
+                    <Select
+                      value={editFormData.daily_availability}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, daily_availability: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1-2 Hours">1 - 2 Hours / Day</SelectItem>
+                        <SelectItem value="3-4 Hours">3 - 4 Hours / Day</SelectItem>
+                        <SelectItem value="5-6 Hours">5 - 6 Hours / Day</SelectItem>
+                        <SelectItem value="Full Time">Full Time</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Device */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">Available Device</label>
+                    <Select
+                      value={editFormData.available_device}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, available_device: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="smartphone">Smartphone Only</SelectItem>
+                        <SelectItem value="computer">Computer / Laptop</SelectItem>
+                        <SelectItem value="both">Both Smartphone & PC</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Internet */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">Internet Facility</label>
+                    <Select
+                      value={editFormData.internet_facility}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, internet_facility: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="yes">Yes (Available)</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Work Mode */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">Preferred Work Mode</label>
+                    <Select
+                      value={editFormData.work_mode}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, work_mode: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="online">Work from Home (Online)</SelectItem>
+                        <SelectItem value="offline">Office / Field (Offline)</SelectItem>
+                        <SelectItem value="both">Both (Online & Offline)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Previous Experience */}
+                  <div className="space-y-1">
+                    <label className="font-semibold text-muted-foreground">Previous Experience</label>
+                    <Select
+                      value={editFormData.previous_experience}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, previous_experience: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fresher">Fresher (തുടക്കക്കാരി)</SelectItem>
+                        <SelectItem value="less_than_1">Less than 1 Year</SelectItem>
+                        <SelectItem value="1_to_3">1 to 3 Years</SelectItem>
+                        <SelectItem value="more_than_3">More than 3 Years</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Payment Preference */}
+                  <div className="col-span-1 sm:col-span-2 space-y-1">
+                    <label className="font-semibold text-muted-foreground">Payment Preference</label>
+                    <Select
+                      value={editFormData.payment_preference}
+                      onValueChange={(val) => setEditFormData({ ...editFormData, payment_preference: val })}
+                    >
+                      <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="upi">UPI / GPay / PhonePe</SelectItem>
+                        <SelectItem value="bank">Bank Account Transfer</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
-
-              {/* Location & Jurisdiction */}
-              <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
-                <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
-                  Address & Location
-                </h4>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="col-span-2"><span className="text-muted-foreground">Address:</span> <p className="font-medium">{staffProfile.full_address || "—"}</p></div>
-                  <div><span className="text-muted-foreground">Panchayath:</span> <p className="font-medium">{staffProfile.panchayath_name || "—"}</p></div>
-                  <div><span className="text-muted-foreground">Ward No:</span> <p className="font-medium">{staffProfile.ward_number || "—"}</p></div>
-                  <div><span className="text-muted-foreground">District:</span> <p className="font-medium capitalize">{staffProfile.district || "—"}</p></div>
+            ) : (
+              /* --- VIEW PROFILE MODE --- */
+              <div className="space-y-5 text-sm">
+                {/* Personal Information */}
+                <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
+                  <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
+                    Personal Information
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div><span className="text-muted-foreground">Name:</span> <p className="font-medium">{staffProfile.full_name || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Mobile:</span> <p className="font-medium">+91 {staffProfile.mobile_number || "—"}</p></div>
+                    <div><span className="text-muted-foreground">WhatsApp:</span> <p className="font-medium">{staffProfile.whatsapp_number ? `+91 ${staffProfile.whatsapp_number}` : "—"}</p></div>
+                    <div><span className="text-muted-foreground">Email:</span> <p className="font-medium">{staffProfile.email || "—"}</p></div>
+                    <div><span className="text-muted-foreground">DOB:</span> <p className="font-medium">{staffProfile.date_of_birth || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Marital Status:</span> <p className="font-medium capitalize">{staffProfile.marital_status || "—"}</p></div>
+                    <div className="col-span-2"><span className="text-muted-foreground">Education:</span> <p className="font-medium">{staffProfile.education || "—"}</p></div>
+                  </div>
                 </div>
-              </div>
 
-              {/* Selected Job Categories */}
-              <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
-                <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
-                  Selected Job Categories
-                </h4>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {staffProfile.selected_categories && staffProfile.selected_categories.length > 0 ? (
-                    staffProfile.selected_categories.map((cat, idx) => (
-                      <Badge key={idx} variant="secondary" className="text-xs">
-                        {typeof cat === "string" ? cat : (cat as any)?.name || String(cat)}
+                {/* Location & Jurisdiction */}
+                <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
+                  <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
+                    Address & Location
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="col-span-2"><span className="text-muted-foreground">Address:</span> <p className="font-medium">{staffProfile.full_address || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Panchayath:</span> <p className="font-medium">{staffProfile.panchayath_name || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Ward No:</span> <p className="font-medium">{staffProfile.ward_number || "—"}</p></div>
+                    <div><span className="text-muted-foreground">District:</span> <p className="font-medium capitalize">{staffProfile.district || "—"}</p></div>
+                  </div>
+                </div>
+
+                {/* Selected Job Categories */}
+                <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
+                  <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
+                    Selected Job Categories
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {staffProfile.selected_categories && staffProfile.selected_categories.length > 0 ? (
+                      staffProfile.selected_categories.map((cat, idx) => (
+                        <Badge key={idx} variant="secondary" className="text-xs">
+                          {typeof cat === "string" ? cat : (cat as any)?.name || String(cat)}
+                        </Badge>
+                      ))
+                    ) : staffProfile.primary_category ? (
+                      <Badge variant="secondary" className="text-xs">
+                        {staffProfile.primary_category}
                       </Badge>
-                    ))
-                  ) : staffProfile.primary_category ? (
-                    <Badge variant="secondary" className="text-xs">
-                      {staffProfile.primary_category}
-                    </Badge>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">No specific category selected.</p>
-                  )}
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No specific category selected.</p>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {/* Work Availability & Payment */}
-              <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
-                <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
-                  Work Setup & Payment
-                </h4>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div><span className="text-muted-foreground">Work Mode:</span> <p className="font-medium capitalize">{staffProfile.work_mode || "—"}</p></div>
-                  <div><span className="text-muted-foreground">Daily Time:</span> <p className="font-medium">{staffProfile.daily_availability || "—"}</p></div>
-                  <div><span className="text-muted-foreground">Device:</span> <p className="font-medium capitalize">{staffProfile.available_device || "—"}</p></div>
-                  <div><span className="text-muted-foreground">Internet:</span> <p className="font-medium capitalize">{staffProfile.internet_facility || "—"}</p></div>
-                  <div className="col-span-2"><span className="text-muted-foreground">Payment Preference:</span> <p className="font-medium capitalize">{staffProfile.payment_preference || "—"}</p></div>
+                {/* Work Setup & Payment */}
+                <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
+                  <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
+                    Work Setup & Payment
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div><span className="text-muted-foreground">Work Mode:</span> <p className="font-medium capitalize">{staffProfile.work_mode || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Daily Time:</span> <p className="font-medium">{staffProfile.daily_availability || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Device:</span> <p className="font-medium capitalize">{staffProfile.available_device || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Internet:</span> <p className="font-medium capitalize">{staffProfile.internet_facility || "—"}</p></div>
+                    <div><span className="text-muted-foreground">Experience:</span> <p className="font-medium capitalize">{staffProfile.previous_experience ? staffProfile.previous_experience.replace(/_/g, " ") : "—"}</p></div>
+                    <div className="col-span-2"><span className="text-muted-foreground">Payment Preference:</span> <p className="font-medium capitalize">{staffProfile.payment_preference || "—"}</p></div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )
           ) : (
             <p className="text-sm text-muted-foreground">Unable to load profile details.</p>
           )}
