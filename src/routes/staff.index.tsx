@@ -210,6 +210,63 @@ function StaffJobCard({
   );
 }
 
+function JobDurationCounter({
+  claimedAt,
+  completedAt,
+  isCompleted,
+}: {
+  claimedAt?: string | null;
+  completedAt?: string | null;
+  isCompleted: boolean;
+}) {
+  const [now, setNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    if (isCompleted || !claimedAt) return;
+    const interval = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, [isCompleted, claimedAt]);
+
+  if (!claimedAt) return null;
+
+  const start = new Date(claimedAt).getTime();
+  const end = isCompleted && completedAt ? new Date(completedAt).getTime() : now.getTime();
+  const diffMs = Math.max(0, end - start);
+
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return (
+    <div className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+      <span className="flex items-center gap-1.5 text-muted-foreground font-medium">
+        <Clock className="h-3.5 w-3.5 text-primary animate-pulse" />
+        {isCompleted ? "Total Duration:" : "Time Elapsed:"}
+      </span>
+      <div className="flex items-center gap-1.5 font-mono font-semibold">
+        {days > 0 && (
+          <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
+            {days}d
+          </Badge>
+        )}
+        <span className="text-foreground">
+          {pad(hours)}:{pad(minutes)}:{pad(seconds)}
+        </span>
+        {isCompleted && (
+          <Badge variant="outline" className="text-[10px] border-emerald-600/30 text-emerald-600">
+            Completed
+          </Badge>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
 function ClaimedJobCard({
   job,
   onOpenStatusModal,
