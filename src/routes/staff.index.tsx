@@ -90,14 +90,11 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
           Payment / Reward
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
         {hasCash && (
-          <Badge
-            variant="outline"
-            className="border-emerald-600/30 bg-emerald-50 text-emerald-700 text-[11px] font-semibold dark:bg-emerald-950/40 dark:text-emerald-400"
-          >
-            <IndianRupee className="mr-0.5 h-3 w-3" />
-            {job.cash_reward_amount}
+          <Badge variant="secondary" className="gap-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold px-2 py-0.5">
+            <IndianRupee className="h-3.5 w-3.5" />
+            <span>₹{job.cash_reward_amount?.toLocaleString()}</span>
           </Badge>
         )}
         {isVariable && (
@@ -109,33 +106,16 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
           </Badge>
         )}
         {points > 0 && (
-          <Badge
-            variant="outline"
-            className="border-amber-600/30 bg-amber-50 text-amber-700 text-[11px] font-semibold dark:bg-amber-950/40 dark:text-amber-400"
-          >
-            <Award className="mr-0.5 h-3 w-3" />
-            {points} Pts
+          <Badge variant="secondary" className="gap-1 bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold px-2 py-0.5">
+            <Award className="h-3.5 w-3.5" />
+            <span>{points.toLocaleString()} Points</span>
           </Badge>
         )}
-{job.cash_reward_amount !== null && (
-  <Badge variant="secondary" className="gap-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold px-2 py-0.5">
-    <IndianRupee className="h-3.5 w-3.5" />
-    <span>₹{job.cash_reward_amount.toLocaleString()}</span>
-  </Badge>
-)}
-
-{job.points_reward !== null && (
-  <Badge variant="secondary" className="gap-1 bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold px-2 py-0.5">
-    <Award className="h-3.5 w-3.5" />
-    <span>{job.points_reward.toLocaleString()} Points</span>
-  </Badge>
-)}
-
-        
         {!hasAnyReward && (
           <span className="text-[11px] text-muted-foreground italic">No reward specified</span>
         )}
       </div>
+
 
       {job.reward_approved_at && (
         <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium pt-1 border-t border-border/40 flex items-center justify-between">
