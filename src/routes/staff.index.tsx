@@ -117,6 +117,21 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
             {points} Pts
           </Badge>
         )}
+{job.cash_reward_amount !== null && (
+  <Badge variant="secondary" className="gap-1 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold px-2 py-0.5">
+    <IndianRupee className="h-3.5 w-3.5" />
+    <span>₹{job.cash_reward_amount.toLocaleString()}</span>
+  </Badge>
+)}
+
+{job.points_reward !== null && (
+  <Badge variant="secondary" className="gap-1 bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold px-2 py-0.5">
+    <Award className="h-3.5 w-3.5" />
+    <span>{job.points_reward.toLocaleString()} Points</span>
+  </Badge>
+)}
+
+        
         {!hasAnyReward && (
           <span className="text-[11px] text-muted-foreground italic">No reward specified</span>
         )}
