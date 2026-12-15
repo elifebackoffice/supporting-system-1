@@ -48,6 +48,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { Textarea } from "@/components/ui/textarea";
 import { categoriesQueryOptions, locationsQueryOptions } from "@/lib/admin-data";
 import { adminJobsQueryOptions } from "@/lib/admin-queries";
