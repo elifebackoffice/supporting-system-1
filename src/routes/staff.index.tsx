@@ -348,25 +348,24 @@ function ClaimedJobCard({
   return (
     <Card id={`job-${job.id}`} className="flex flex-col justify-between border-2 border-primary/25 bg-gradient-to-b from-card via-card to-primary/5 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-primary/40 rounded-xl overflow-hidden">
 
-    <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-base font-semibold leading-snug">{job.title}</CardTitle>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {isCompleted ? (
-              <Badge variant="outline" className="border-emerald-600 bg-emerald-50 text-emerald-700 text-xs dark:bg-emerald-950/40 dark:text-emerald-400">
-                <Check className="mr-1 h-3 w-3" /> Completed
-              </Badge>
-            ) : (
-              <Badge variant="default" className="bg-emerald-600 text-xs hover:bg-emerald-700">
-                <CheckCircle2 className="mr-1 h-3 w-3" /> Claimed
-              </Badge>
-            )}
-          </div>
-        </div>
-        <CardDescription className="line-clamp-2 text-xs text-muted-foreground">
-          {job.short_description}
-        </CardDescription>
-      </CardHeader>
+   <CardHeader className="pb-2.5 bg-muted/20 border-b border-border/40">
+  <div className="flex items-start justify-between gap-2">
+    <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+    {isCompleted ? (
+      <Badge variant="outline" className="border-emerald-600 bg-emerald-100 text-emerald-800 text-xs font-bold dark:bg-emerald-950/60 dark:text-emerald-300">
+        <Check className="mr-1 h-3.5 w-3.5" /> Completed
+      </Badge>
+    ) : (
+      <Badge className="bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm">
+        <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> In Progress
+      </Badge>
+    )}
+  </div>
+  <CardDescription className="line-clamp-2 text-xs text-muted-foreground mt-1">
+    {job.short_description}
+  </CardDescription>
+</CardHeader>
+
 
       <CardContent className="space-y-3 pb-3 text-xs">
         {job.category_names.length > 0 && (
