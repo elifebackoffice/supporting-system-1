@@ -241,26 +241,95 @@ function JobDurationCounter({
 
   const pad = (n: number) => String(n).padStart(2, "0");
 
+  if (isCompleted) {
+    return (
+      <div className="rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-emerald-500/5 p-3 shadow-sm dark:from-emerald-950/40 dark:to-teal-950/30">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            Total Work Duration
+          </span>
+          <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] px-2 py-0.5">
+            Finished
+          </Badge>
+        </div>
+        <div className="flex items-baseline justify-center gap-2 py-1 font-mono">
+          {days > 0 && (
+            <div className="flex items-baseline gap-0.5 text-emerald-800 dark:text-emerald-300">
+              <span className="text-xl font-black">{days}</span>
+              <span className="text-xs font-semibold text-muted-foreground uppercase">d</span>
+            </div>
+          )}
+          <span className="text-2xl font-black tracking-widest text-emerald-900 dark:text-emerald-200">
+            {pad(hours)}:{pad(minutes)}:{pad(seconds)}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
-      <span className="flex items-center gap-1.5 text-muted-foreground font-medium">
-        <Clock className="h-3.5 w-3.5 text-primary animate-pulse" />
-        {isCompleted ? "Total Duration:" : "Time Elapsed:"}
-      </span>
-      <div className="flex items-center gap-1.5 font-mono font-semibold">
-        {days > 0 && (
-          <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
-            {days}d
-          </Badge>
-        )}
-        <span className="text-foreground">
-          {pad(hours)}:{pad(minutes)}:{pad(seconds)}
+    <div className="rounded-xl border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/5 p-3.5 shadow-sm dark:from-indigo-950/40 dark:via-purple-950/40 dark:to-pink-950/20">
+      {/* Top Header Label */}
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
+          </span>
+          <span className="text-[11px] font-black tracking-wider uppercase text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" /> Time Elapsed
+          </span>
+        </div>
+        <span className="text-[10px] font-semibold text-muted-foreground bg-background/80 dark:bg-card/80 px-2 py-0.5 rounded-full border border-border/50">
+          Live Counting
         </span>
-        {isCompleted && (
-          <Badge variant="outline" className="text-[10px] border-emerald-600/30 text-emerald-600">
-            Completed
-          </Badge>
+      </div>
+
+      {/* Stopwatch Counter Display */}
+      <div className="flex items-center justify-center gap-2">
+        {days > 0 && (
+          <div className="flex flex-col items-center justify-center rounded-lg bg-indigo-600 dark:bg-indigo-500 text-white px-2.5 py-1 min-w-[48px] shadow-sm">
+            <span className="text-lg font-black font-mono leading-tight">{days}</span>
+            <span className="text-[9px] font-bold uppercase tracking-wider opacity-90">Days</span>
+          </div>
         )}
+
+        <div className="flex items-center gap-1.5 rounded-xl bg-background/90 dark:bg-card/90 px-3.5 py-2 border border-indigo-500/20 shadow-inner">
+          {/* Hours */}
+          <div className="flex flex-col items-center min-w-[32px]">
+            <span className="text-xl sm:text-2xl font-black font-mono leading-none text-foreground">
+              {pad(hours)}
+            </span>
+            <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-widest mt-0.5">
+              HRS
+            </span>
+          </div>
+
+          <span className="text-xl font-bold text-indigo-500 animate-pulse pb-2">:</span>
+
+          {/* Minutes */}
+          <div className="flex flex-col items-center min-w-[32px]">
+            <span className="text-xl sm:text-2xl font-black font-mono leading-none text-foreground">
+              {pad(minutes)}
+            </span>
+            <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-widest mt-0.5">
+              MIN
+            </span>
+          </div>
+
+          <span className="text-xl font-bold text-pink-500 animate-pulse pb-2">:</span>
+
+          {/* Seconds (Highlighted in Vivid Pink/Rose) */}
+          <div className="flex flex-col items-center min-w-[32px]">
+            <span className="text-xl sm:text-2xl font-black font-mono leading-none text-pink-600 dark:text-pink-400">
+              {pad(seconds)}
+            </span>
+            <span className="text-[8px] font-semibold text-pink-600/80 dark:text-pink-400/80 uppercase tracking-widest mt-0.5">
+              SEC
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );
