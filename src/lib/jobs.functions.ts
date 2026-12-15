@@ -130,6 +130,7 @@ export const getStaffWalletTransactions = createServerFn({ method: "GET" })
 export type StaffJob = Omit<AdminJob, "applicants" | "creator"> & {
   is_claimed: boolean;
   application_id?: string;
+  claimed_at?: string | null; // <--- add this
   details: AdminJob["details"];
   work_status?: import("./jobs.types").StaffWorkStatus;
   remarks?: string | null;
