@@ -328,8 +328,8 @@ Preferences: ${form.job_preferences.join(", ")}`;
         <CardContent>
           <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="login">Sign In (ലോഗിൻ)</TabsTrigger>
-              <TabsTrigger value="register">Register Profile (രജിസ്ട്രേഷൻ)</TabsTrigger>
+              <TabsTrigger value="login">Sign In </TabsTrigger>
+              <TabsTrigger value="register">Register Profile </TabsTrigger>
             </TabsList>
 
             {/* TAB 1: LOGIN */}
@@ -353,7 +353,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="mobile">Mobile Number (മൊബൈൽ നമ്പർ) *</Label>
+                  <Label htmlFor="mobile">Mobile Number  *</Label>
                   <div className="flex items-center rounded-md border bg-background">
                     <span className="border-r px-3 py-2 text-sm text-muted-foreground">+91</span>
                     <Input
@@ -373,7 +373,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Password (പാസ്‌വേഡ്) *</Label>
+                    <Label htmlFor="password">Password  *</Label>
                     <button
                       type="button"
                       onClick={() => {
@@ -399,7 +399,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
 
                 <Button type="submit" disabled={loginLoading} className="w-full">
                   {loginLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Sign In (ലോഗിൻ ചെയ്യുക)
+                  Sign In 
                 </Button>
               </form>
 
