@@ -365,11 +365,19 @@ function ClaimedJobCard({
           </div>
         )}
 
-        {/* Payment / Reward Details */}
+               {/* Payment / Reward Details */}
         <JobPaymentDetails job={job} />
+
+        {/* Live Elapsed Time Counter */}
+        <JobDurationCounter
+          claimedAt={job.claimed_at}
+          completedAt={job.status_updated_at}
+          isCompleted={isCompleted}
+        />
 
         {/* Work Status & Notes */}
         <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
+
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Work Status:</span>
             <Badge variant="secondary" className="capitalize text-[11px]">
