@@ -59,7 +59,10 @@ import {
   History,
   ArrowUpRight,
   RotateCw,
+  Camera,
+  Maximize2,
 } from "lucide-react";
+
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/staff/")({
