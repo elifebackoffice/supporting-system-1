@@ -732,6 +732,7 @@ export const listStaffJobs = createServerFn({ method: "GET" })
       };
     });
   });
+        claimed_at: app?.created_at ?? null,
 
 export const claimJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
