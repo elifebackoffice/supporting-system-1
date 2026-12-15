@@ -6,7 +6,7 @@ import {
   signInWithMobile,
   resetStaffPasswordWithDob,
   registerStaffProfile,
-  listPublicPanchayaths,
+  listPublicLocations,
   listPublicJobCategories,
 } from "@/lib/backoffice.functions";
 import { Button } from "@/components/ui/button";
@@ -35,34 +35,39 @@ function StaffLoginPage() {
   const signInMobile = useServerFn(signInWithMobile);
   const resetPassword = useServerFn(resetStaffPasswordWithDob);
   const registerFn = useServerFn(registerStaffProfile);
-  const fetchPanchayaths = useServerFn(listPublicPanchayaths);
+  const fetchLocations = useServerFn(listPublicLocations);
   const fetchCategories = useServerFn(listPublicJobCategories);
 
-  const [panchayaths, setPanchayaths] = useState<Array<{ id: string; name: string; district: string }>>([]);
-  const [loadingPanchayaths, setLoadingPanchayaths] = useState(false);
-  const [panchayathLoadError, setPanchayathLoadError] = useState<string | null>(null);
+  // Locations state
+  const [panchayaths, setPanchayaths] = useState<Array<{ id: string; name: string; district: string; ward_count?: number }>>([]);
+  const [wards, setWards] = useState<Array<{ id: string; panchayath_id: string; ward_number: number }>>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
+  const [locationLoadError, setLocationLoadError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const [categoriesList, setCategoriesList] = useState<{ id: string; label: string }[]>([]);
 
   useEffect(() => {
     let active = true;
-    setLoadingPanchayaths(true);
-    setPanchayathLoadError(null);
-    fetchPanchayaths()
+    setLoadingLocations(true);
+    setLocationLoadError(null);
+    fetchLocations()
       .then((data) => {
-        if (active) setPanchayaths(data);
+        if (active && data) {
+          setPanchayaths(data.panchayaths || []);
+          setWards(data.wards || []);
+        }
       })
       .catch(() => {
-        if (active) setPanchayathLoadError("Could not load Panchayaths. Please refresh and try again.");
+        if (active) setLocationLoadError("Could not load Panchayaths and Wards. Please refresh and try again.");
       })
       .finally(() => {
-        if (active) setLoadingPanchayaths(false);
+        if (active) setLoadingLocations(false);
       });
     return () => {
       active = false;
     };
-  }, [fetchPanchayaths]);
+  }, [fetchLocations]);
 
   useEffect(() => {
     fetchCategories()
@@ -101,9 +106,9 @@ function StaffLoginPage() {
     date_of_birth: "",
     marital_status: "married",
     full_address: "",
-    district: "Ernakulam",
+    district: "",
     panchayath_id: "",
-    ward_number: "1",
+    ward_number: "",
     education: "Plus Two",
     job_preferences: [] as string[],
     work_mode: "both",
@@ -131,6 +136,20 @@ function StaffLoginPage() {
 
   const jobCategoriesToDisplay = categoriesList.length > 0 ? categoriesList : defaultJobCategories;
 
+  // Available wards for the currently selected Panchayath
+  const selectedPanchayath = panchayaths.find((p) => p.id === form.panchayath_id);
+  const matchedWards = wards.filter((w) => w.panchayath_id === form.panchayath_id);
+  const availableWards =
+    matchedWards.length > 0
+      ? matchedWards
+      : selectedPanchayath?.ward_count
+        ? Array.from({ length: selectedPanchayath.ward_count }, (_, i) => ({
+            id: `ward-${i + 1}`,
+            panchayath_id: selectedPanchayath.id,
+            ward_number: i + 1,
+          }))
+        : [];
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoginError(null);
@@ -152,7 +171,9 @@ function StaffLoginPage() {
       const { error: sessionError } = await supabase.auth.setSession(session);
       if (sessionError) throw new Error("Could not initialize your session. Please try again.");
 
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Authentication failed.");
 
       const { data: roleData, error: roleError } = await supabase
@@ -235,6 +256,14 @@ function StaffLoginPage() {
       setRegError("കുറഞ്ഞത് ഒരു ജോലി എങ്കിലും തിരഞ്ഞെടുക്കുക. (Select at least one job preference).");
       return;
     }
+    if (!form.panchayath_id) {
+      setRegError("ദയവായി പഞ്ചായത്ത് തിരഞ്ഞെടുക്കുക. (Please select a Panchayath).");
+      return;
+    }
+    if (!form.ward_number) {
+      setRegError("ദയവായി വാർഡ് തിരഞ്ഞെടുക്കുക. (Please select a Ward).");
+      return;
+    }
 
     setRegLoading(true);
     try {
@@ -299,8 +328,8 @@ Preferences: ${form.job_preferences.join(", ")}`;
         <CardContent>
           <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="login">Sign In </TabsTrigger>
-              <TabsTrigger value="register">Register Profile </TabsTrigger>
+              <TabsTrigger value="login">Sign In (ലോഗിൻ)</TabsTrigger>
+              <TabsTrigger value="register">Register Profile (രജിസ്ട്രേഷൻ)</TabsTrigger>
             </TabsList>
 
             {/* TAB 1: LOGIN */}
@@ -324,7 +353,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="mobile">Mobile Number </Label>
+                  <Label htmlFor="mobile">Mobile Number (മൊബൈൽ നമ്പർ) *</Label>
                   <div className="flex items-center rounded-md border bg-background">
                     <span className="border-r px-3 py-2 text-sm text-muted-foreground">+91</span>
                     <Input
@@ -344,7 +373,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Passwor </Label>
+                    <Label htmlFor="password">Password (പാസ്‌വേഡ്) *</Label>
                     <button
                       type="button"
                       onClick={() => {
@@ -370,7 +399,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
 
                 <Button type="submit" disabled={loginLoading} className="w-full">
                   {loginLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Sign In 
+                  Sign In (ലോഗിൻ ചെയ്യുക)
                 </Button>
               </form>
 
@@ -411,11 +440,11 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 01: Personal Information */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    01.   Personal Information
+                    01. വ്യക്തിഗത വിവരങ്ങൾ / Personal Information
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label>  Full Name *</Label>
+                      <Label>പൂർണ്ണ നാമം / Full Name *</Label>
                       <Input
                         value={form.full_name}
                         onChange={(e) => setForm({ ...form, full_name: e.target.value })}
@@ -423,7 +452,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>   Mobile Number *</Label>
+                      <Label>മൊബൈൽ നമ്പർ / Mobile Number *</Label>
                       <div className="flex items-center rounded-md border bg-background">
                         <span className="border-r px-3 py-2 text-sm text-muted-foreground">+91</span>
                         <Input
@@ -437,14 +466,14 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <Label>   WhatsApp Number</Label>
+                      <Label>വാട്സ്ആപ്പ് നമ്പർ / WhatsApp Number</Label>
                       <Input
                         value={form.whatsapp_number}
                         onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>  Email Address</Label>
+                      <Label>ഇമെയിൽ വിലാസം / Email Address</Label>
                       <Input
                         type="email"
                         value={form.email}
@@ -452,7 +481,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label> Date of Birth *</Label>
+                      <Label>ജനന തീയതി / Date of Birth *</Label>
                       <Input
                         type="date"
                         value={form.date_of_birth}
@@ -461,7 +490,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>   Marital Status *</Label>
+                      <Label>വൈവാഹിക പദവി / Marital Status *</Label>
                       <Select
                         value={form.marital_status}
                         onValueChange={(val) => setForm({ ...form, marital_status: val })}
@@ -470,11 +499,11 @@ Preferences: ${form.job_preferences.join(", ")}`;
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="married">  Married</SelectItem>
-                          <SelectItem value="unmarried">  Unmarried</SelectItem>
-                          <SelectItem value="divorced">  Divorced</SelectItem>
-                          <SelectItem value="widow">  Widow</SelectItem>
-                          <SelectItem value="other">  Other</SelectItem>
+                          <SelectItem value="married">വിവാഹിത / Married</SelectItem>
+                          <SelectItem value="unmarried">അവിവാഹിത / Unmarried</SelectItem>
+                          <SelectItem value="divorced">വിവാഹമോചിത / Divorced</SelectItem>
+                          <SelectItem value="widow">വിധവ / Widow</SelectItem>
+                          <SelectItem value="other">മറ്റുള്ളവ / Other</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -484,21 +513,22 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 02: Address Details */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    02.    Address Details
+                    02. വിലാസ വിവരങ്ങൾ / Address Details
                   </h3>
                   <div className="space-y-1.5">
-                    <Label>   Full Address *</Label>
+                    <Label>പൂർണ്ണ വിലാസം / Full Address *</Label>
                     <Input
                       value={form.full_address}
                       onChange={(e) => setForm({ ...form, full_address: e.target.value })}
                       placeholder="House name, Street, Post Office..."
+                      minLength={5}
                       required
                     />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* District */}
                     <div className="space-y-1.5">
-                      <Label>  District *</Label>
+                      <Label>ജില്ല / District *</Label>
                       <Input
                         value={form.district}
                         onChange={(e) => setForm({ ...form, district: e.target.value })}
@@ -509,7 +539,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
 
                     {/* Panchayath Dropdown */}
                     <div className="space-y-1.5">
-                      <Label>/ Panchayath *</Label>
+                      <Label>പഞ്ചായത്ത് / Panchayath *</Label>
                       <Select
                         value={form.panchayath_id}
                         onValueChange={(val) => {
@@ -518,16 +548,17 @@ Preferences: ${form.job_preferences.join(", ")}`;
                             ...form,
                             panchayath_id: val,
                             district: matched?.district || form.district,
+                            ward_number: "", // Reset ward when panchayath changes
                           });
                         }}
-                        disabled={loadingPanchayaths || Boolean(panchayathLoadError) || panchayaths.length === 0}
+                        disabled={loadingLocations || Boolean(locationLoadError) || panchayaths.length === 0}
                       >
                         <SelectTrigger>
                           <SelectValue
                             placeholder={
-                              loadingPanchayaths
+                              loadingLocations
                                 ? "Loading Panchayaths..."
-                                : panchayathLoadError
+                                : locationLoadError
                                   ? "Panchayaths unavailable"
                                   : panchayaths.length === 0
                                     ? "No active Panchayaths"
@@ -543,29 +574,45 @@ Preferences: ${form.job_preferences.join(", ")}`;
                           ))}
                         </SelectContent>
                       </Select>
-                      {panchayathLoadError && (
+                      {locationLoadError && (
                         <p role="alert" className="text-sm text-destructive">
-                          {panchayathLoadError}
+                          {locationLoadError}
                         </p>
                       )}
-                      {!loadingPanchayaths && !panchayathLoadError && panchayaths.length === 0 && (
+                      {!loadingLocations && !locationLoadError && panchayaths.length === 0 && (
                         <p role="status" className="text-sm text-muted-foreground">
                           No active Panchayaths are available yet. Please contact an administrator.
                         </p>
                       )}
                     </div>
 
-                    {/* Ward Number */}
+                    {/* Ward Dropdown */}
                     <div className="space-y-1.5">
-                      <Label> / Ward Number *</Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={form.ward_number}
-                        onChange={(e) => setForm({ ...form, ward_number: e.target.value })}
-                        required
-                      />
+                      <Label>വാർഡ് / Ward Number *</Label>
+                      <Select
+                        value={form.ward_number ? String(form.ward_number) : ""}
+                        onValueChange={(val) => setForm({ ...form, ward_number: val })}
+                        disabled={!form.panchayath_id || availableWards.length === 0}
+                      >
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={
+                              !form.panchayath_id
+                                ? "Select Panchayath first"
+                                : availableWards.length === 0
+                                  ? "No wards available"
+                                  : "Select Ward"
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableWards.map((w) => (
+                            <SelectItem key={w.id || `ward-${w.ward_number}`} value={String(w.ward_number)}>
+                              Ward {w.ward_number}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </div>
@@ -573,7 +620,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 03: Educational Qualification */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    03.    Educational Qualification
+                    03. വിദ്യാഭ്യാസ യോഗ്യത / Educational Qualification
                   </h3>
                   <Select
                     value={form.education}
@@ -583,13 +630,13 @@ Preferences: ${form.job_preferences.join(", ")}`;
                       <SelectValue placeholder="Select qualification" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Below 10th">    Below 10th</SelectItem>
-                      <SelectItem value="SSLC"> SSLC (10th)</SelectItem>
-                      <SelectItem value="Plus Two">  Plus Two (12th)</SelectItem>
-                      <SelectItem value="Degree">  Degree</SelectItem>
-                      <SelectItem value="PG">   Post Graduate</SelectItem>
-                      <SelectItem value="Diploma">  Diploma</SelectItem>
-                      <SelectItem value="Other">  Other</SelectItem>
+                      <SelectItem value="Below 10th">പത്താം ക്ലാസ്സിന് താഴെ / Below 10th</SelectItem>
+                      <SelectItem value="SSLC">SSLC (10th)</SelectItem>
+                      <SelectItem value="Plus Two">പ്ലസ് ടു / Plus Two (12th)</SelectItem>
+                      <SelectItem value="Degree">ബിരുദം / Degree</SelectItem>
+                      <SelectItem value="PG">ബിരുദാനന്തര ബിരുദം / Post Graduate</SelectItem>
+                      <SelectItem value="Diploma">ഡിപ്ലോമ / Diploma</SelectItem>
+                      <SelectItem value="Other">മറ്റുള്ളവ / Other</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -597,7 +644,7 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 04: Job Preferences */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    04.   Job Preferences
+                    04. ജോലി താൽപര്യങ്ങൾ / Job Preferences
                   </h3>
                   <p className="text-xs text-muted-foreground">
                     ഒന്നിൽ കൂടുതൽ തിരഞ്ഞെടുക്കാം വരുമാനസാധ്യത വർദ്ധിപ്പിക്കാം / Select all applicable
@@ -630,11 +677,11 @@ Preferences: ${form.job_preferences.join(", ")}`;
                 {/* Section 05: Work Availability */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <h3 className="font-semibold text-sm text-primary border-b pb-1">
-                    05.    Work Availability
+                    05. ജോലി സൗകര്യങ്ങൾ / Work Availability
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label>   Work Mode</Label>
+                      <Label>ജോലി രീതി / Work Mode</Label>
                       <Select
                         value={form.work_mode}
                         onValueChange={(val) => setForm({ ...form, work_mode: val })}
