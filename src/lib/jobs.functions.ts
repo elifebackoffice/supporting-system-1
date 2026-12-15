@@ -593,19 +593,22 @@ export const updateStaffJobStatus = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+   
+
 export const listStaffJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<StaffJob[]> => {
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-    const { data: applications, error: applicationsError } = await db
+   const { data: applications, error: applicationsError } = await db
       .from("job_applications")
       .select(
-        "id, job_id, work_status, remarks, status_updated_at, reward_approved_at, approved_cash_amount, approved_points_amount",
+        "id, job_id, created_at, work_status, remarks, status_updated_at, reward_approved_at, approved_cash_amount, approved_points_amount",
       )
       .eq("staff_id", context.userId)
       .eq("status", "applied");
+
 
     if (applicationsError) throw new Error("Could not load your claimed jobs.");
 
