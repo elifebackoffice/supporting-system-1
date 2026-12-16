@@ -10,6 +10,8 @@ import {
   canAccessStaffDashboard,
   isStandardAdmin,
   staffCreateSchema,
+  staffSkillInputSchema,
+  staffRankUpdateSchema,
 } from "./backoffice.schemas";
 
 const validStaff = {
@@ -98,5 +100,27 @@ describe("back-office access and form rules", () => {
     );
     expect(canManageAdminAccounts("super_admin")).toBe(true);
     expect(canManageAdminAccounts("admin")).toBe(false);
+  });
+
+  it("trims staff-entered skills and rejects empty or overly long names", () => {
+    expect(staffSkillInputSchema.parse({ skill_name: "  Data entry  " })).toEqual({
+      skill_name: "Data entry",
+    });
+    expect(staffSkillInputSchema.safeParse({ skill_name: "   " }).success).toBe(false);
+    expect(staffSkillInputSchema.safeParse({ skill_name: "x".repeat(61) }).success).toBe(false);
+  });
+
+  it("normalizes an empty admin-assigned rank to no rank and enforces rank permissions", () => {
+    const user_id = "123e4567-e89b-12d3-a456-426614174000";
+    expect(staffRankUpdateSchema.parse({ user_id, rank: "  Gold  " })).toEqual({
+      user_id,
+      rank: "Gold",
+    });
+    expect(staffRankUpdateSchema.parse({ user_id, rank: "  " }).rank).toBeNull();
+    expect(staffRankUpdateSchema.safeParse({ user_id, rank: "x".repeat(41) }).success).toBe(false);
+    expect(canAccessModule("super_admin", [], "staff:manage")).toBe(true);
+    expect(canAccessModule("admin", ["staff:manage"], "staff:manage")).toBe(true);
+    expect(canAccessModule("admin", ["staff:view"], "staff:manage")).toBe(false);
+    expect(canAccessModule("staff", [], "staff:manage")).toBe(false);
   });
 });

@@ -83,6 +83,7 @@ import {
   createStaffAccount,
   updateStaffStatus,
   updateStaffMember,
+  updateStaffRank,
   adminResetStaffPassword,
   deleteStaffMember,
   approveStaffMember,
@@ -91,6 +92,7 @@ import type { StaffDirectoryMember } from "@/lib/backoffice.functions";
 import { canAccessModule, staffCreateSchema } from "@/lib/backoffice.schemas";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type StaffAssignmentSummary = {
   job_id: string;
@@ -180,6 +182,7 @@ export function AdminStaffPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const [performanceStaff, setPerformanceStaff] = useState<StaffDirectoryMember | null>(null);
+  const [rankDraft, setRankDraft] = useState("");
   const [performanceJobs, setPerformanceJobs] = useState<StaffAssignmentSummary[]>([]);
   const [loadingPerformanceJobs, setLoadingPerformanceJobs] = useState(false);
   const [selectedJobDetail, setSelectedJobDetail] = useState<StaffAssignmentSummary | null>(null);
@@ -211,6 +214,17 @@ export function AdminStaffPage() {
   const resetPassword = useServerFn(adminResetStaffPassword);
   const removeStaff = useServerFn(deleteStaffMember);
   const approveStaff = useServerFn(approveStaffMember);
+  const saveStaffRank = useServerFn(updateStaffRank);
+  const updateRankMutation = useMutation({
+    mutationFn: saveStaffRank,
+    onSuccess: (_result, variables) => {
+      const rank = variables.data.rank;
+      setPerformanceStaff((current) => current ? { ...current, rank } : current);
+      void queryClient.invalidateQueries({ queryKey: ["backoffice", "staff"] });
+      toast.success(rank ? "Staff rank updated." : "Staff rank removed.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update rank."),
+  });
 
   function toggleExpand(id: string) {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -229,6 +243,7 @@ export function AdminStaffPage() {
   }
 
   useEffect(() => {
+    setRankDraft(performanceStaff?.rank ?? "");
     if (!performanceStaff) {
       setPerformanceJobs([]);
       setStaffWallet(null);
@@ -1022,6 +1037,57 @@ export function AdminStaffPage() {
                     {performanceStaff.is_active ? "Active" : "Inactive"}
                   </Badge>
                 </div>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <Card className="space-y-3 border-amber-300/60 bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-rose-500/10 p-4 dark:border-amber-900">
+                  <div className="flex items-center gap-2">
+                    <Award className="size-4 text-amber-600" />
+                    <h4 className="text-sm font-semibold">Staff Rank</h4>
+                  </div>
+                  {canManageStaff ? (
+                    <div className="flex gap-2">
+                      <Input
+                        value={rankDraft}
+                        onChange={(event) => setRankDraft(event.target.value)}
+                        maxLength={40}
+                        placeholder="e.g. Gold, Senior, Level 1"
+                        aria-label={`Rank for ${performanceStaff.full_name}`}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={updateRankMutation.isPending || rankDraft.trim() === (performanceStaff.rank ?? "")}
+                        onClick={() => updateRankMutation.mutate({ data: { user_id: performanceStaff.user_id, rank: rankDraft } })}
+                      >
+                        {updateRankMutation.isPending ? "Saving…" : "Save"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Badge className="border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                      {performanceStaff.rank || "Not assigned"}
+                    </Badge>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {canManageStaff ? "Only staff managers can assign or change this rank." : "Read-only rank; only staff managers can change it."}
+                  </p>
+                </Card>
+
+                <Card className="space-y-3 p-4">
+                  <div className="flex items-center gap-2">
+                    <Tag className="size-4 text-primary" />
+                    <h4 className="text-sm font-semibold">Staff Skills</h4>
+                  </div>
+                  {performanceStaff.skills.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {performanceStaff.skills.map((skill) => (
+                        <Badge key={skill} variant="secondary">{skill}</Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">This staff member has not added any skills yet.</p>
+                  )}
+                </Card>
               </div>
 
               {/* Wallet Balances Card Grid */}

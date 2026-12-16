@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,7 +12,13 @@ import {
   type WalletTransactionItem,
 } from "@/lib/jobs.functions";
 import type { StaffWorkStatus } from "@/lib/jobs.types";
-import { getStaffProfileDetails, updateStaffOwnProfile } from "@/lib/backoffice.functions";
+import {
+  getStaffProfileDetails,
+  updateStaffOwnProfile,
+  listMyStaffSkills,
+  addMyStaffSkill,
+  removeMyStaffSkill,
+} from "@/lib/backoffice.functions";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -61,6 +68,8 @@ import {
   RotateCw,
   Camera,
   Maximize2,
+  Plus,
+  X,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -433,8 +442,8 @@ function ClaimedJobCard({
 
         {/* Live Elapsed Time Counter */}
         <JobDurationCounter
-          claimedAt={job.claimed_at}
-          completedAt={job.status_updated_at}
+          claimedAt={job.claimed_at ?? null}
+          completedAt={job.status_updated_at ?? null}
           isCompleted={isCompleted}
         />
 
@@ -489,6 +498,32 @@ function StaffDashboardPage() {
     queryKey: ["staff-profile-details"],
     queryFn: () => getStaffProfileDetails(),
     enabled: !checkingAuth,
+  });
+  const [newSkill, setNewSkill] = useState("");
+  const listOwnSkills = useServerFn(listMyStaffSkills);
+  const addOwnSkill = useServerFn(addMyStaffSkill);
+  const removeOwnSkill = useServerFn(removeMyStaffSkill);
+  const { data: staffSkills = [], isLoading: loadingStaffSkills } = useQuery({
+    queryKey: ["staff-profile-skills"],
+    queryFn: () => listOwnSkills(),
+    enabled: !checkingAuth,
+  });
+  const addStaffSkillMutation = useMutation({
+    mutationFn: addOwnSkill,
+    onSuccess: () => {
+      setNewSkill("");
+      void queryClient.invalidateQueries({ queryKey: ["staff-profile-skills"] });
+      toast.success("Skill added to your profile.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not add skill."),
+  });
+  const removeStaffSkillMutation = useMutation({
+    mutationFn: removeOwnSkill,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["staff-profile-skills"] });
+      toast.success("Skill removed from your profile.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not remove skill."),
   });
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -1539,6 +1574,21 @@ function StaffDashboardPage() {
                   )}
                 </div>
 
+                {/* Staff rank (read-only; admins assign this in Staff Performance & Rewards) */}
+                <div className="rounded-lg border border-amber-300/60 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-rose-500/10 p-3.5">
+                  <div className="flex items-center gap-2">
+                    <Award className="h-4 w-4 text-amber-600" />
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">My Rank</h4>
+                  </div>
+                  {staffProfile.rank ? (
+                    <Badge className="mt-2 border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                      {staffProfile.rank}
+                    </Badge>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted-foreground">Your rank has not been assigned yet.</p>
+                  )}
+                </div>
+
                 {/* Personal Information */}
                 <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
                   <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
@@ -1588,6 +1638,63 @@ function StaffDashboardPage() {
                       <p className="text-xs text-muted-foreground">No specific category selected.</p>
                     )}
                   </div>
+                </div>
+
+                {/* Skills managed independently from the rest of the profile */}
+                <div className="rounded-lg border border-violet-200/70 bg-violet-500/5 p-3.5 space-y-3 dark:border-violet-900">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-violet-600" />
+                    <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">My Skills</h4>
+                  </div>
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (newSkill.trim()) addStaffSkillMutation.mutate({ data: { skill_name: newSkill } });
+                    }}
+                  >
+                    <Input
+                      value={newSkill}
+                      onChange={(event) => setNewSkill(event.target.value)}
+                      maxLength={60}
+                      placeholder="Add a skill (e.g. Data entry)"
+                      aria-label="Add a skill"
+                      className="h-9 text-xs"
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!newSkill.trim() || addStaffSkillMutation.isPending}
+                      className="shrink-0 gap-1.5"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add
+                    </Button>
+                  </form>
+                  {loadingStaffSkills ? (
+                    <p className="text-xs text-muted-foreground">Loading your skills…</p>
+                  ) : staffSkills.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {staffSkills.map((skill) => (
+                        <div key={skill.id} className="inline-flex items-center gap-1 rounded-full border border-violet-300/70 bg-background px-2.5 py-1 text-xs dark:border-violet-800">
+                          <span>{skill.skill_name}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove ${skill.skill_name}`}
+                            className="size-5 rounded-full text-muted-foreground hover:text-destructive"
+                            disabled={removeStaffSkillMutation.isPending}
+                            onClick={() => removeStaffSkillMutation.mutate({ data: { id: skill.id } })}
+                          >
+                            <X className="size-3" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Add skills to help admins understand your experience.</p>
+                  )}
                 </div>
 
                 {/* Work Setup & Payment */}

@@ -139,6 +139,23 @@ export const deleteStaffSchema = z.object({
 });
 export type DeleteStaffInput = z.infer<typeof deleteStaffSchema>;
 
+export const staffSkillInputSchema = z.object({
+  skill_name: z.string().trim().min(1, "Enter a skill.").max(60, "Skills must be 60 characters or fewer."),
+});
+
+export const staffSkillDeleteSchema = z.object({
+  id: z.string().uuid(),
+});
+
+export const staffRankUpdateSchema = z.object({
+  user_id: z.string().uuid(),
+  rank: z
+    .string()
+    .trim()
+    .max(40, "Ranks must be 40 characters or fewer.")
+    .transform((value) => value || null),
+});
+
 
 export const adminCreateSchema = z
   .object({

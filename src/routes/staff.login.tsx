@@ -39,7 +39,7 @@ function StaffLoginPage() {
   const fetchCategories = useServerFn(listPublicJobCategories);
 
   // Locations state
-  const [panchayaths, setPanchayaths] = useState<Array<{ id: string; name: string; district: string; ward_count?: number }>>([]);
+  const [panchayaths, setPanchayaths] = useState<Array<{ id: string; name: string; district: string; ward_count?: number | null }>>([]);
   const [wards, setWards] = useState<Array<{ id: string; panchayath_id: string; ward_number: number }>>([]);
   const [loadingLocations, setLoadingLocations] = useState(false);
   const [locationLoadError, setLocationLoadError] = useState<string | null>(null);

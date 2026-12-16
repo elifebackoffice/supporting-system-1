@@ -18,6 +18,9 @@ import {
   staffPasswordResetSchema,
   adminResetStaffPasswordSchema,
   deleteStaffSchema,
+  staffSkillInputSchema,
+  staffSkillDeleteSchema,
+  staffRankUpdateSchema,
   staffPublicRegisterSchema,
   type AdminPermission,
   type AppRole,
@@ -234,6 +237,7 @@ export const getStaffProfileDetails = createServerFn({ method: "GET" })
         .select(`
           user_id,
           is_active,
+          rank,
           ward_number,
           created_at,
           panchayaths (
@@ -322,6 +326,7 @@ export const getStaffProfileDetails = createServerFn({ method: "GET" })
 
         return {
       avatar_url: (meta["avatar_url"] as string) || "",
+      rank: staffMember?.rank ?? null,
       full_name: profile?.full_name || meta["full_name"] || "",
       mobile_number: profile?.mobile_number || "",
       email: authData.user.email || "",
@@ -1109,6 +1114,8 @@ export type StaffDirectoryMember = {
   is_active: boolean;
   approval_status?: string;
   selected_categories?: Array<{ id: string; name: string }>;
+  skills: string[];
+  rank: string | null;
   full_name: string;
   mobile_number: string;
   date_of_birth: string | null;
@@ -1131,7 +1138,7 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
 
     const { data: members, error: memberError } = await context.supabase
       .from("staff_members")
-      .select("user_id, panchayath_id, ward_id, job_category_id, is_active, approval_status")
+      .select("user_id, panchayath_id, ward_id, job_category_id, is_active, approval_status, rank")
       .order("created_at", { ascending: false });
     if (memberError) throw new Error("Could not load the staff directory.");
     if (!members?.length) return [];
@@ -1142,6 +1149,7 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
       { data: performanceRows, error: performanceError },
       { data: staffCategories, error: staffCategoriesError },
       { data: allJobCategories, error: categoriesError },
+      { data: staffSkills, error: staffSkillsError },
     ] = await Promise.all([
       context.supabase
         .from("profiles")
@@ -1153,11 +1161,15 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
         .select("user_id, category_id")
         .in("user_id", userIds),
       context.supabase.from("job_categories").select("id, name"),
+      context.supabase
+        .from("staff_skills")
+        .select("user_id, skill_name")
+        .in("user_id", userIds),
     ]);
 
     if (profileError) throw new Error("Could not load staff profiles.");
     if (performanceError) throw new Error("Could not load staff performance.");
-    if (staffCategoriesError || categoriesError) {
+    if (staffCategoriesError || categoriesError || staffSkillsError) {
       throw new Error("Could not load selected staff job categories.");
     }
 
@@ -1168,6 +1180,7 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
 
     const categoryNameMap = new Map((allJobCategories ?? []).map((c) => [c.id, c.name]));
     const categoriesByUserId = new Map<string, Array<{ id: string; name: string }>>();
+    const skillsByUserId = new Map<string, string[]>();
     for (const sc of staffCategories ?? []) {
       const list = categoriesByUserId.get(sc.user_id) ?? [];
       const catName = categoryNameMap.get(sc.category_id);
@@ -1177,11 +1190,18 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
       categoriesByUserId.set(sc.user_id, list);
     }
 
+    for (const skill of staffSkills ?? []) {
+      const skills = skillsByUserId.get(skill.user_id) ?? [];
+      skills.push(skill.skill_name);
+      skillsByUserId.set(skill.user_id, skills);
+    }
+
     return members.map((member) => {
       const profile = profileById.get(member.user_id);
       return {
         ...member,
         approval_status: member.approval_status ?? "approved",
+        skills: skillsByUserId.get(member.user_id) ?? [],
         selected_categories: categoriesByUserId.get(member.user_id) ?? [],
         full_name: profile?.full_name ?? "Unnamed staff member",
         mobile_number: profile?.mobile_number ?? "",
@@ -1191,4 +1211,60 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
         ),
       };
     });
+  });
+
+export const listMyStaffSkills = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("staff_skills")
+      .select("id, skill_name, created_at")
+      .eq("user_id", context.userId)
+      .order("created_at", { ascending: true });
+    if (error) throw new Error("Could not load your skills.");
+    return data ?? [];
+  });
+
+export const addMyStaffSkill = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => staffSkillInputSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: skill, error } = await context.supabase
+      .from("staff_skills")
+      .insert({ user_id: context.userId, skill_name: data.skill_name })
+      .select("id, skill_name, created_at")
+      .single();
+    if (error?.code === "23505") throw new Error("You have already added that skill.");
+    if (error || !skill) throw new Error("Could not add that skill. Please try again.");
+    return skill;
+  });
+
+export const removeMyStaffSkill = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => staffSkillDeleteSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: removed, error } = await context.supabase
+      .from("staff_skills")
+      .delete()
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .select("id")
+      .maybeSingle();
+    if (error || !removed) throw new Error("Could not remove that skill.");
+    return { ok: true };
+  });
+
+export const updateStaffRank = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => staffRankUpdateSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertStaffManager(context.supabase, context.userId);
+    const { data: updated, error } = await context.supabase
+      .from("staff_members")
+      .update({ rank: data.rank })
+      .eq("user_id", data.user_id)
+      .select("user_id")
+      .maybeSingle();
+    if (error || !updated) throw new Error("Could not update this staff member's rank.");
+    return { ok: true, rank: data.rank };
   });
