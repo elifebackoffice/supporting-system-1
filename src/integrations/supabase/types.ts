@@ -392,6 +392,7 @@ export type Database = {
           is_active: boolean
           job_category_id: string
           panchayath_id: string
+          rank: string | null
           updated_at: string
           user_id: string
           ward_id: string
@@ -405,6 +406,7 @@ export type Database = {
           is_active?: boolean
           job_category_id: string
           panchayath_id: string
+          rank?: string | null
           updated_at?: string
           user_id: string
           ward_id: string
@@ -417,6 +419,7 @@ export type Database = {
           is_active?: boolean
           job_category_id?: string
           panchayath_id?: string
+          rank?: string | null
           updated_at?: string
           user_id?: string
           ward_id?: string
@@ -443,6 +446,39 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "wards"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_skills: {
+        Row: {
+          created_at: string
+          id: string
+          skill_name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          skill_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          skill_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_skills_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
