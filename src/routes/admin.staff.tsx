@@ -1849,6 +1849,370 @@ export function AdminStaffPage() {
       </AlertDialog>
 
       {/* Add Staff Dialog */}
+
+      {/* Staff Full Profile Details Dialog */}
+      <Dialog
+        open={detailsMember !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setDetailsMember(null);
+        }}
+      >
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-0 gap-0">
+          <div className="p-6 pb-4 border-b bg-muted/20">
+            <DialogHeader>
+              <DialogTitle className="text-xl">Staff Profile & Credentials</DialogTitle>
+              <DialogDescription>
+                Comprehensive personal, educational, location, work facility, and payment details.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <div className="p-6 space-y-6">
+            {loadingFullDetails ? (
+              <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+                <Loader2 className="size-8 animate-spin text-primary" />
+                <p className="text-sm font-medium">Loading full staff profile…</p>
+              </div>
+            ) : fullDetailsError ? (
+              <div className="p-4 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive text-sm">
+                Failed to load full staff profile:{" "}
+                {fullDetailsError instanceof Error ? fullDetailsError.message : "Unknown error"}
+              </div>
+            ) : fullDetails ? (
+              <>
+                {/* Hero Header Card */}
+                <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    {fullDetails.avatar_url ? (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxPhoto(fullDetails.avatar_url)}
+                        className="relative group size-16 sm:size-20 rounded-full overflow-hidden border-2 border-primary/20 hover:border-primary transition-all shadow-xs shrink-0 cursor-pointer"
+                        title="Click to view full photo"
+                      >
+                        <img
+                          src={fullDetails.avatar_url}
+                          alt={fullDetails.full_name}
+                          className="size-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                          <Maximize2 className="size-5 text-white" />
+                        </div>
+                      </button>
+                    ) : (
+                      <div className="size-16 sm:size-20 rounded-full bg-gradient-to-br from-primary/15 via-primary/10 to-muted border flex items-center justify-center text-primary font-bold text-2xl shrink-0">
+                        {fullDetails.full_name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg sm:text-xl font-bold tracking-tight">
+                          {fullDetails.full_name}
+                        </h3>
+                        <Badge variant={fullDetails.is_active ? "default" : "secondary"}>
+                          {fullDetails.is_active ? "Active Account" : "Inactive"}
+                        </Badge>
+                        {fullDetails.rank && (
+                          <Badge
+                            variant="outline"
+                            className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 font-medium"
+                          >
+                            <Award className="size-3 mr-1" />
+                            {fullDetails.rank}
+                          </Badge>
+                        )}
+                        <Badge variant="outline" className="capitalize">
+                          {fullDetails.approval_status}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground font-mono">
+                        Staff ID: {fullDetails.user_id}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Registered on {profileDate(fullDetails.created_at)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Quick Action Contact Buttons */}
+                  <div className="flex sm:flex-col gap-2 w-full sm:w-auto shrink-0">
+                    {fullDetails.mobile_number && (
+                      <Button asChild size="sm" variant="outline" className="flex-1 sm:flex-none justify-start">
+                        <a href={`tel:+91${fullDetails.mobile_number}`}>
+                          <Phone className="size-3.5 mr-2 text-emerald-600" />
+                          +91 {fullDetails.mobile_number}
+                        </a>
+                      </Button>
+                    )}
+                    {fullDetails.whatsapp_number && (
+                      <Button asChild size="sm" variant="outline" className="flex-1 sm:flex-none justify-start">
+                        <a
+                          href={`https://wa.me/91${fullDetails.whatsapp_number.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <MessageSquare className="size-3.5 mr-2 text-emerald-500" />
+                          WhatsApp
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* 1. Personal Information */}
+                  <div className="rounded-xl border bg-card p-4 space-y-3">
+                    <div className="flex items-center gap-2 font-semibold text-sm border-b pb-2 text-foreground">
+                      <User className="size-4 text-primary" />
+                      <h4>Personal Information</h4>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div>
+                        <dt className="text-muted-foreground">Full Name</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {fullDetails.full_name || "Not provided"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Mobile Number</dt>
+                        <dd className="font-medium text-foreground mt-0.5 font-mono">
+                          {fullDetails.mobile_number ? `+91 ${fullDetails.mobile_number}` : "Not provided"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">WhatsApp Number</dt>
+                        <dd className="font-medium text-foreground mt-0.5 font-mono">
+                          {fullDetails.whatsapp_number ? `+91 ${fullDetails.whatsapp_number}` : "Not provided"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Email Address</dt>
+                        <dd className="font-medium text-foreground mt-0.5 truncate" title={fullDetails.email || undefined}>
+                          {fullDetails.email ? (
+                            <a href={`mailto:${fullDetails.email}`} className="text-primary hover:underline flex items-center gap-1">
+                              <Mail className="size-3 inline shrink-0" />
+                              {fullDetails.email}
+                            </a>
+                          ) : (
+                            "Not provided"
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Date of Birth</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {profileDate(fullDetails.date_of_birth)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Calculated Age</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {calculateAge(fullDetails.date_of_birth)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Marital Status</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {profileValue(fullDetails.marital_status)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Account Status</dt>
+                        <dd className="font-medium text-foreground mt-0.5 capitalize">
+                          {fullDetails.approval_status}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  {/* 2. Educational Qualification & Skills */}
+                  <div className="rounded-xl border bg-card p-4 space-y-3">
+                    <div className="flex items-center gap-2 font-semibold text-sm border-b pb-2 text-foreground">
+                      <GraduationCap className="size-4 text-primary" />
+                      <h4>Education & Skills</h4>
+                    </div>
+                    <div className="space-y-2.5 text-xs">
+                      <div>
+                        <span className="text-muted-foreground block mb-0.5">
+                          Highest Educational Qualification
+                        </span>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/10 text-primary font-medium">
+                          <GraduationCap className="size-3.5" />
+                          {profileValue(fullDetails.education)}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className="text-muted-foreground block mb-1">Staff Skills</span>
+                        {fullDetails.skills.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {fullDetails.skills.map((skill) => (
+                              <Badge key={skill} variant="secondary" className="text-[11px] font-normal">
+                                {skill}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-muted-foreground italic">No skills recorded yet</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <span className="text-muted-foreground block mb-1">
+                          Assigned / Preferred Job Categories
+                        </span>
+                        {fullDetails.selected_categories.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {fullDetails.selected_categories.map((cat) => (
+                              <Badge key={cat} variant="outline" className="text-[11px] font-normal bg-muted/50">
+                                <Tag className="size-2.5 mr-1" />
+                                {cat}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-muted-foreground italic">No job categories assigned</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3. Address & Location Assignment */}
+                  <div className="rounded-xl border bg-card p-4 space-y-3">
+                    <div className="flex items-center gap-2 font-semibold text-sm border-b pb-2 text-foreground">
+                      <MapPin className="size-4 text-primary" />
+                      <h4>Address & Location Assignment</h4>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div className="col-span-2">
+                        <dt className="text-muted-foreground">Full Address</dt>
+                        <dd className="font-medium text-foreground mt-0.5 whitespace-pre-wrap">
+                          {fullDetails.full_address || "Not provided"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Panchayath</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {fullDetails.panchayath_name || "Not assigned"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Ward Number</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {fullDetails.ward_number ? `Ward ${fullDetails.ward_number}` : "Not assigned"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">District</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {fullDetails.district || "Not provided"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  {/* 4. Work Facilities & Preferences */}
+                  <div className="rounded-xl border bg-card p-4 space-y-3">
+                    <div className="flex items-center gap-2 font-semibold text-sm border-b pb-2 text-foreground">
+                      <Briefcase className="size-4 text-primary" />
+                      <h4>Work Facilities & Preferences</h4>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div>
+                        <dt className="text-muted-foreground">Preferred Work Mode</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {profileValue(fullDetails.work_mode)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Available Device</dt>
+                        <dd className="font-medium text-foreground mt-0.5 flex items-center gap-1">
+                          <Smartphone className="size-3 text-muted-foreground" />
+                          {profileValue(fullDetails.available_device)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Internet Facility</dt>
+                        <dd className="font-medium text-foreground mt-0.5 flex items-center gap-1">
+                          <Wifi className="size-3 text-muted-foreground" />
+                          {profileValue(fullDetails.internet_facility)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Daily Availability</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {profileValue(fullDetails.daily_availability)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Previous Experience</dt>
+                        <dd className="font-medium text-foreground mt-0.5">
+                          {profileValue(fullDetails.previous_experience)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Payment Preference</dt>
+                        <dd className="font-medium text-foreground mt-0.5 flex items-center gap-1">
+                          <CreditCard className="size-3 text-muted-foreground" />
+                          {profileValue(fullDetails.payment_preference)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          <DialogFooter className="p-4 border-t bg-muted/10 flex items-center justify-between sm:justify-between gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (detailsMember) {
+                  const target = detailsMember;
+                  setDetailsMember(null);
+                  setPerformanceStaff(target);
+                }
+              }}
+            >
+              <BarChart3 className="size-3.5 mr-1.5 text-primary" />
+              View Performance & Wallets
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setDetailsMember(null)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Photo Lightbox Dialog */}
+      <Dialog
+        open={lightboxPhoto !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setLightboxPhoto(null);
+        }}
+      >
+        <DialogContent className="max-w-md p-2 bg-background/95 backdrop-blur border">
+          <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-black flex items-center justify-center">
+            {lightboxPhoto && (
+              <img
+                src={lightboxPhoto}
+                alt="Enlarged staff profile"
+                className="size-full object-contain"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleCreateStaff}>
