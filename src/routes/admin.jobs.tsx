@@ -6,20 +6,25 @@ import { z } from "zod";
 import {
   AlertTriangle,
   Award,
+  Briefcase,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   Eye,
+  FileText,
   IndianRupee,
   MapPin,
   Pencil,
   Phone,
   Plus,
   RotateCcw,
+  Tag,
   User,
   Users,
   X,
 } from "lucide-react";
+
 
 import { AdminPageHeader, FormField, InlineError } from "@/components/admin/admin-shared";
 import { Badge } from "@/components/ui/badge";
