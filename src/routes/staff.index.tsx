@@ -1313,50 +1313,74 @@ function StaffDashboardPage() {
       </Dialog>
 
       {/* Revoke Claim Confirmation Dialog */}
-      <Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-destructive flex items-center gap-2">
-              <Undo2 className="h-5 w-5" />
-              Revoke Job Claim
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Are you sure you want to revoke your claim for <strong>{selectedJob?.title}</strong>? 
-              This will release your slot back to the available jobs pool.
-            </DialogDescription>
-          </DialogHeader>
+   {/* Revoke Claim Confirmation Dialog */}
+<Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
+  <DialogContent className="sm:max-w-md">
+    <DialogHeader>
+      <DialogTitle className="text-destructive flex items-center gap-2">
+        <Undo2 className="h-5 w-5" />
+        {isRevokingCompleted ? "Move Job Back to Claimed?" : "Revoke Job Claim"}
+      </DialogTitle>
+      <DialogDescription className="text-xs">
+        {isRevokingCompleted ? (
+          <>
+            Are you sure you want to revert <strong>{selectedJob?.title}</strong>? 
+            This will move the job back to your <strong>Claimed</strong> tab so you can continue working on it.
+          </>
+        ) : (
+          <>
+            Are you sure you want to revoke your claim for <strong>{selectedJob?.title}</strong>? 
+            This will release your slot back to the available jobs pool.
+          </>
+        )}
+      </DialogDescription>
+    </DialogHeader>
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRevokeDialogOpen(false)}
-              disabled={revokeJobMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                if (selectedJob) {
-                  revokeJobMutation.mutate(selectedJob.id);
-                }
-              }}
-              disabled={revokeJobMutation.isPending}
-            >
-              {revokeJobMutation.isPending ? (
-                <>
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  Revoking...
-                </>
-              ) : (
-                "Confirm Revoke"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+    <DialogFooter className="gap-2 sm:gap-0">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setRevokeDialogOpen(false)}
+        disabled={revokeJobMutation.isPending || revertToClaimedMutation.isPending}
+      >
+        Cancel
+      </Button>
+      <Button
+        variant={isRevokingCompleted ? "default" : "destructive"}
+        size="sm"
+        onClick={() => {
+          if (!selectedJob) return;
+          if (isRevokingCompleted) {
+            revertToClaimedMutation.mutate(selectedJob.id);
+          } else {
+            revokeJobMutation.mutate(selectedJob.id);
+          }
+        }}
+        disabled={revokeJobMutation.isPending || revertToClaimedMutation.isPending}
+      >
+        {isRevokingCompleted ? (
+          revertToClaimedMutation.isPending ? (
+            <>
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              Moving to Claimed...
+            </>
+          ) : (
+            "Move to Claimed"
+          )
+        ) : (
+          revokeJobMutation.isPending ? (
+            <>
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              Revoking...
+            </>
+          ) : (
+            "Confirm Revoke"
+          )
+        )}
+      </Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
 
       {/* Wallet Transaction History Dialog */}
       <Dialog open={walletModalType !== null} onOpenChange={(open) => !open && setWalletModalType(null)}>
