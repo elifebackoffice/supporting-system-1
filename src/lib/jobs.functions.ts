@@ -752,3 +752,59 @@ export const claimJob = createServerFn({ method: "POST" })
 
     return { status: result };
   });
+export const revokeStaffJobClaim = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = asJobsClient(context.supabase);
+    await assertActiveStaff(db, context.userId);
+
+    // 1. Verify existing application and check if reward was already approved
+    const { data: app, error: appErr } = await db
+      .from("job_applications")
+      .select("id, reward_approved_at")
+      .eq("job_id", data.jobId)
+      .eq("staff_id", context.userId)
+      .eq("status", "applied")
+      .maybeSingle();
+
+    if (appErr || !app) {
+      throw new Error("Claim record not found or already revoked.");
+    }
+
+    if (app.reward_approved_at) {
+      throw new Error("Cannot revoke a job whose reward has already been credited.");
+    }
+
+    // 2. Delete or cancel the application
+    const { error: delErr } = await db
+      .from("job_applications")
+      .delete()
+      .eq("id", app.id);
+
+    if (delErr) {
+      throw new Error(`Failed to revoke claim: ${delErr.message}`);
+    }
+
+    // 3. Decrement job applied count and reopen if it was locked
+    const { data: job } = await db
+      .from("jobs")
+      .select("available_slots, current_applied_count, status")
+      .eq("id", data.jobId)
+      .maybeSingle();
+
+    if (job) {
+      const nextCount = Math.max(0, (job.current_applied_count || 1) - 1);
+      const nextStatus = nextCount < job.available_slots ? "open" : job.status;
+
+      await db
+        .from("jobs")
+        .update({
+          current_applied_count: nextCount,
+          status: nextStatus as any,
+        })
+        .eq("id", data.jobId);
+    }
+
+    return { success: true };
+  });
