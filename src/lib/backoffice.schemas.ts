@@ -174,6 +174,14 @@ export const adminCreateSchema = z
     message: "Passwords do not match.",
   });
 
+export const adminPromoteStaffSchema = z.object({
+  user_id: z.string().uuid(),
+  permissions: z.array(permissionSchema).max(ADMIN_PERMISSIONS.length),
+});
+
+export type AdminPromoteStaffInput = z.infer<typeof adminPromoteStaffSchema>;
+
+
 export const adminUpdateSchema = z.object({
   user_id: z.string().uuid(),
   full_name: z.string().trim().min(2).max(120),
