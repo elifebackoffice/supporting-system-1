@@ -1288,6 +1288,78 @@ const handleOpenCompleteDialog = (job: StaffJob) => {
             </DialogDescription>
           </DialogHeader>
 
+<Dialog open={completeDialogOpen} onOpenChange={setCompleteDialogOpen}>
+  <DialogContent className="sm:max-w-md">
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+        <CheckCircle2 className="h-5 w-5" />
+        Complete Job
+      </DialogTitle>
+      <DialogDescription className="text-xs">
+        {completingJob?.title} &ndash; You must add completion remarks or notes before marking this job as completed for admin approval.
+      </DialogDescription>
+    </DialogHeader>
+
+    <div className="space-y-2 py-2">
+      <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+        <span>Completion Remarks / Findings <span className="text-destructive">*</span></span>
+        <span className="text-[11px] text-muted-foreground font-normal">
+          {completionRemarks.trim().length} / 1000
+        </span>
+      </label>
+      <Textarea
+        placeholder="Describe the work done, customer feedback, or key observations (required)..."
+        value={completionRemarks}
+        onChange={(e) => setCompletionRemarks(e.target.value)}
+        rows={4}
+        className="text-xs"
+      />
+      {!completionRemarks.trim() && (
+        <p className="text-[11px] text-destructive font-medium">
+          Remarks are mandatory to complete this job.
+        </p>
+      )}
+    </div>
+
+    <DialogFooter className="gap-2 sm:gap-0">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setCompleteDialogOpen(false)}
+        disabled={markCompletedMutation.isPending}
+      >
+        Cancel
+      </Button>
+      <Button
+        size="sm"
+        className="bg-emerald-600 hover:bg-emerald-700 text-white"
+        disabled={!completionRemarks.trim() || markCompletedMutation.isPending}
+        onClick={() => {
+          if (!completingJob) return;
+          if (!completionRemarks.trim()) {
+            toast.error("Remarks are required before marking the job as completed.");
+            return;
+          }
+          markCompletedMutation.mutate({
+            jobId: completingJob.id,
+            remarks: completionRemarks,
+          });
+        }}
+      >
+        {markCompletedMutation.isPending ? (
+          <>
+            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            Completing...
+          </>
+        ) : (
+          "Confirm & Complete Job"
+        )}
+      </Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+
+          
           <div className="space-y-3 py-2">
             <Textarea
               placeholder="Enter your remarks, updates, or completion findings here..."
