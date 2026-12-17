@@ -759,8 +759,10 @@ export const revokeStaffJobClaim = createServerFn({ method: "POST" })
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-    // 1. Verify existing application and check if reward was already approved
-    const { data: app, error: appErr } = await db
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // 1. Verify existing application and ensure reward has not already been approved
+    const { data: app, error: appErr } = await supabaseAdmin
       .from("job_applications")
       .select("id, reward_approved_at")
       .eq("job_id", data.jobId)
@@ -776,8 +778,8 @@ export const revokeStaffJobClaim = createServerFn({ method: "POST" })
       throw new Error("Cannot revoke a job whose reward has already been credited.");
     }
 
-    // 2. Delete or cancel the application
-    const { error: delErr } = await db
+    // 2. Delete the application using admin client to bypass RLS restrictions
+    const { error: delErr } = await supabaseAdmin
       .from("job_applications")
       .delete()
       .eq("id", app.id);
@@ -786,8 +788,8 @@ export const revokeStaffJobClaim = createServerFn({ method: "POST" })
       throw new Error(`Failed to revoke claim: ${delErr.message}`);
     }
 
-    // 3. Decrement job applied count and reopen if it was locked
-    const { data: job } = await db
+    // 3. Decrement applied count and reopen the job if it was locked
+    const { data: job } = await supabaseAdmin
       .from("jobs")
       .select("available_slots, current_applied_count, status")
       .eq("id", data.jobId)
@@ -797,7 +799,7 @@ export const revokeStaffJobClaim = createServerFn({ method: "POST" })
       const nextCount = Math.max(0, (job.current_applied_count || 1) - 1);
       const nextStatus = nextCount < job.available_slots ? "open" : job.status;
 
-      await db
+      await supabaseAdmin
         .from("jobs")
         .update({
           current_applied_count: nextCount,
