@@ -10,6 +10,7 @@ import {
   canAccessStaffDashboard,
   isStandardAdmin,
   staffCreateSchema,
+  staffFullDetailsSchema,
   staffSkillInputSchema,
   staffRankUpdateSchema,
 } from "./backoffice.schemas";
@@ -122,5 +123,12 @@ describe("back-office access and form rules", () => {
     expect(canAccessModule("admin", ["staff:manage"], "staff:manage")).toBe(true);
     expect(canAccessModule("admin", ["staff:view"], "staff:manage")).toBe(false);
     expect(canAccessModule("staff", [], "staff:manage")).toBe(false);
+  });
+
+  it("requires a valid staff account id when requesting full profile details", () => {
+    expect(
+      staffFullDetailsSchema.safeParse({ user_id: "123e4567-e89b-12d3-a456-426614174000" }).success,
+    ).toBe(true);
+    expect(staffFullDetailsSchema.safeParse({ user_id: "not-a-uuid" }).success).toBe(false);
   });
 });

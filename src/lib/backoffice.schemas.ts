@@ -156,6 +156,10 @@ export const staffRankUpdateSchema = z.object({
     .transform((value) => value || null),
 });
 
+export const staffFullDetailsSchema = z.object({
+  user_id: z.string().uuid(),
+});
+
 
 export const adminCreateSchema = z
   .object({

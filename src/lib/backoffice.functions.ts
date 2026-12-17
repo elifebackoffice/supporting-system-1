@@ -21,6 +21,7 @@ import {
   staffSkillInputSchema,
   staffSkillDeleteSchema,
   staffRankUpdateSchema,
+  staffFullDetailsSchema,
   staffPublicRegisterSchema,
   type AdminPermission,
   type AppRole,
@@ -1122,6 +1123,34 @@ export type StaffDirectoryMember = {
   performance: StaffPerformanceSummary;
 };
 
+export type StaffFullDetails = {
+  user_id: string;
+  avatar_url: string;
+  rank: string | null;
+  full_name: string;
+  mobile_number: string;
+  email: string;
+  whatsapp_number: string;
+  date_of_birth: string | null;
+  marital_status: string;
+  education: string;
+  full_address: string;
+  district: string;
+  panchayath_name: string;
+  ward_number: string;
+  skills: string[];
+  selected_categories: string[];
+  work_mode: string;
+  available_device: string;
+  internet_facility: string;
+  daily_availability: string;
+  previous_experience: string;
+  payment_preference: string;
+  approval_status: string;
+  is_active: boolean;
+  created_at: string;
+};
+
 export const listStaffDirectory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<StaffDirectoryMember[]> => {
@@ -1267,4 +1296,121 @@ export const updateStaffRank = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error || !updated) throw new Error("Could not update this staff member's rank.");
     return { ok: true, rank: data.rank };
+  });
+
+export const getStaffFullDetailsAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => staffFullDetailsSchema.parse(input))
+  .handler(async ({ data, context }): Promise<StaffFullDetails> => {
+    const [{ data: isSuperAdmin, error: roleError }, { data: canViewStaff, error: permissionError }] =
+      await Promise.all([
+        context.supabase.rpc("has_role", { _user_id: context.userId, _role: "super_admin" }),
+        context.supabase.rpc("has_permission", {
+          _user_id: context.userId,
+          _permission: "staff:view",
+        }),
+      ]);
+
+    if (roleError || permissionError || (!isSuperAdmin && !canViewStaff)) {
+      throw new Error("You do not have permission to view staff details.");
+    }
+
+    const { data: staffMember, error: staffError } = await context.supabase
+      .from("staff_members")
+      .select(
+        "user_id, panchayath_id, ward_id, is_active, approval_status, rank, ward_number, created_at, panchayaths(name, district)",
+      )
+      .eq("user_id", data.user_id)
+      .maybeSingle();
+
+    if (staffError || !staffMember) {
+      throw new Error("Could not find this staff member.");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [
+      { data: authResult, error: authError },
+      { data: profile, error: profileError },
+      { data: skills, error: skillsError },
+      { data: assignedCategories, error: assignedCategoriesError },
+      { data: allCategories, error: categoriesError },
+      { data: ward, error: wardError },
+    ] = await Promise.all([
+      supabaseAdmin.auth.admin.getUserById(data.user_id),
+      context.supabase
+        .from("profiles")
+        .select("full_name, mobile_number, date_of_birth")
+        .eq("user_id", data.user_id)
+        .maybeSingle(),
+      context.supabase
+        .from("staff_skills")
+        .select("skill_name")
+        .eq("user_id", data.user_id)
+        .order("created_at", { ascending: true }),
+      context.supabase
+        .from("staff_job_categories")
+        .select("category_id")
+        .eq("user_id", data.user_id),
+      context.supabase.from("job_categories").select("id, name"),
+      context.supabase.from("wards").select("ward_number").eq("id", staffMember.ward_id).maybeSingle(),
+    ]);
+
+    if (authError || !authResult.user) throw new Error("Could not load staff account details.");
+    if (profileError) throw new Error("Could not load staff personal details.");
+    if (skillsError || assignedCategoriesError || categoriesError || wardError) {
+      throw new Error("Could not load staff profile details.");
+    }
+
+    const metadata = (authResult.user.user_metadata ?? {}) as Record<string, unknown>;
+    const metadataText = (key: string) => {
+      const value = metadata[key];
+      return typeof value === "string" ? value.trim() : "";
+    };
+    const categoryNames = new Map((allCategories ?? []).map((category) => [category.id, category.name]));
+    const mappedCategories = (assignedCategories ?? [])
+      .map((item) => categoryNames.get(item.category_id))
+      .filter((name): name is string => Boolean(name));
+    const rawPreferences = metadata["job_preferences"];
+    const metadataPreferences = Array.isArray(rawPreferences)
+      ? rawPreferences.filter((preference): preference is string => typeof preference === "string")
+      : [];
+    const selectedCategories = Array.from(
+      new Set(
+        mappedCategories.length > 0
+          ? mappedCategories
+          : metadataPreferences.map((preference) => categoryNames.get(preference) ?? preference),
+      ),
+    );
+    const panchayath = staffMember.panchayaths as
+      | { name: string | null; district: string | null }
+      | null;
+
+    return {
+      user_id: data.user_id,
+      avatar_url: metadataText("avatar_url"),
+      rank: staffMember.rank,
+      full_name: profile?.full_name || metadataText("full_name") || "Staff Member",
+      mobile_number: profile?.mobile_number ?? "",
+      // Only show the staff-entered email; never expose an internal sign-in alias.
+      email: metadataText("email"),
+      whatsapp_number: metadataText("whatsapp_number"),
+      date_of_birth: profile?.date_of_birth ?? null,
+      marital_status: metadataText("marital_status"),
+      education: metadataText("education"),
+      full_address: metadataText("full_address"),
+      district: metadataText("district") || panchayath?.district || "",
+      panchayath_name: panchayath?.name || "",
+      ward_number: String(ward?.ward_number ?? staffMember.ward_number ?? ""),
+      skills: (skills ?? []).map((skill) => skill.skill_name),
+      selected_categories: selectedCategories,
+      work_mode: metadataText("work_mode"),
+      available_device: metadataText("available_device"),
+      internet_facility: metadataText("internet_facility"),
+      daily_availability: metadataText("daily_availability"),
+      previous_experience: metadataText("previous_experience"),
+      payment_preference: metadataText("payment_preference"),
+      approval_status: staffMember.approval_status ?? "approved",
+      is_active: staffMember.is_active,
+      created_at: staffMember.created_at || authResult.user.created_at,
+    };
   });

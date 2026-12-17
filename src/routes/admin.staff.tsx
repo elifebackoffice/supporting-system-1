@@ -1,29 +1,38 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   Award,
   BarChart3,
+  Briefcase,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
   Clock3,
+  CreditCard,
   Eye,
+  GraduationCap,
   IndianRupee,
   Info,
   KeyRound,
+  Loader2,
   Lock,
   MapPin,
+  Maximize2,
+  MessageSquare,
   Pencil,
   Phone,
   Plus,
   Search,
+  Smartphone,
   Tag,
   Trash2,
+  User,
   UserRoundCheck,
   UserRoundX,
   Wallet,
+  Wifi,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -87,8 +96,9 @@ import {
   adminResetStaffPassword,
   deleteStaffMember,
   approveStaffMember,
+  getStaffFullDetailsAdmin,
 } from "@/lib/backoffice.functions";
-import type { StaffDirectoryMember } from "@/lib/backoffice.functions";
+import type { StaffDirectoryMember, StaffFullDetails } from "@/lib/backoffice.functions";
 import { canAccessModule, staffCreateSchema } from "@/lib/backoffice.schemas";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -151,6 +161,48 @@ export const Route = createFileRoute("/admin/staff")({
   component: AdminStaffPage,
 });
 
+function calculateAge(dateOfBirth: string | null): string {
+  if (!dateOfBirth) return "Not provided";
+  const birthDate = new Date(dateOfBirth);
+  if (!Number.isFinite(birthDate.getTime())) return "Not provided";
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDifference = today.getMonth() - birthDate.getMonth();
+  if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
+    age -= 1;
+  }
+  return `${age} years`;
+}
+
+function profileValue(value: string | null | undefined): string {
+  if (!value?.trim()) return "Not provided";
+  const labels: Record<string, string> = {
+    wfh: "Work from home",
+    office: "Office",
+    both: "Both",
+    smartphone: "Smartphone",
+    computer: "Computer",
+    yes: "Available",
+    no: "Not available",
+    upi: "UPI",
+    bank_account: "Bank account",
+    married: "Married",
+    unmarried: "Unmarried",
+    divorced: "Divorced",
+    widow: "Widowed",
+    experienced: "Experienced",
+    fresher: "Fresher",
+  };
+  const normalized = value.trim().toLowerCase();
+  return labels[normalized] ?? value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function profileDate(value: string | null | undefined): string {
+  if (!value) return "Not provided";
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? format(date, "dd MMMM yyyy") : "Not provided";
+}
+
 export function AdminStaffPage() {
   const { access } = getRouteApi("/admin").useRouteContext();
   const canManageStaff = canAccessModule(access.role, access.permissions, "staff:manage");
@@ -182,6 +234,8 @@ export function AdminStaffPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const [performanceStaff, setPerformanceStaff] = useState<StaffDirectoryMember | null>(null);
+  const [detailsMember, setDetailsMember] = useState<StaffDirectoryMember | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
   const [rankDraft, setRankDraft] = useState("");
   const [performanceJobs, setPerformanceJobs] = useState<StaffAssignmentSummary[]>([]);
   const [loadingPerformanceJobs, setLoadingPerformanceJobs] = useState(false);
@@ -215,12 +269,30 @@ export function AdminStaffPage() {
   const removeStaff = useServerFn(deleteStaffMember);
   const approveStaff = useServerFn(approveStaffMember);
   const saveStaffRank = useServerFn(updateStaffRank);
+  const fetchStaffFullDetails = useServerFn(getStaffFullDetailsAdmin);
+  const {
+    data: fullDetails,
+    isPending: loadingFullDetails,
+    error: fullDetailsError,
+  } = useQuery<StaffFullDetails>({
+    queryKey: ["backoffice", "staff-full-details", detailsMember?.user_id],
+    enabled: detailsMember !== null,
+    queryFn: () => {
+      if (!detailsMember) throw new Error("Choose a staff member first.");
+      return fetchStaffFullDetails({ data: { user_id: detailsMember.user_id } });
+    },
+  });
   const updateRankMutation = useMutation({
     mutationFn: saveStaffRank,
     onSuccess: (_result, variables) => {
       const rank = variables.data.rank;
       setPerformanceStaff((current) => current ? { ...current, rank } : current);
       void queryClient.invalidateQueries({ queryKey: ["backoffice", "staff"] });
+      if (performanceStaff) {
+        void queryClient.invalidateQueries({
+          queryKey: ["backoffice", "staff-full-details", performanceStaff.user_id],
+        });
+      }
       toast.success(rank ? "Staff rank updated." : "Staff rank removed.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update rank."),
@@ -816,6 +888,20 @@ export function AdminStaffPage() {
 
                     {/* Quick Actions & Expand Toggle */}
                     <div className="flex items-center gap-1.5 self-end md:self-auto shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-border/50 w-full md:w-auto justify-end">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 px-2.5 gap-1.5 text-xs text-primary border-primary/20 hover:bg-primary/10"
+                        title={`View full profile for ${member.full_name}`}
+                        aria-label={`View full profile for ${member.full_name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setDetailsMember(member);
+                        }}
+                      >
+                        <User className="size-3.5" />
+                        <span className="hidden sm:inline">Full Profile</span>
+                      </Button>
                       {canManageStaff && member.approval_status === "pending" && (
                         <Button
                           variant="default"
@@ -933,6 +1019,15 @@ export function AdminStaffPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs gap-1.5"
+                            onClick={() => setDetailsMember(member)}
+                          >
+                            <Eye className="size-3.5" />
+                            Full Profile
+                          </Button>
                           {canManageStaff && (
                             <>
                               <Button
