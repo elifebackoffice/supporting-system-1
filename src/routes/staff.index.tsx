@@ -737,6 +737,17 @@ function StaffDashboardPage() {
 
   const [walletModalType, setWalletModalType] = useState<"cash" | "points" | null>(null);
 
+const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
+const [completingJob, setCompletingJob] = useState<StaffJob | null>(null);
+const [completionRemarks, setCompletionRemarks] = useState("");
+
+const handleOpenCompleteDialog = (job: StaffJob) => {
+  setCompletingJob(job);
+  setCompletionRemarks(job.remarks ?? "");
+  setCompleteDialogOpen(true);
+};
+
+  
   useEffect(() => {
     async function checkAuth() {
       const {
