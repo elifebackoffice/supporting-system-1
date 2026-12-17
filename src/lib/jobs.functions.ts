@@ -597,16 +597,20 @@ export const updateStaffJobStatus = createServerFn({ method: "POST" })
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-    const { data: updated, error } = await db
-      .from("job_applications")
-      .update({
-        work_status: data.workStatus,
-        remarks: data.remarks?.trim() || null,
-        status_updated_at: new Date().toISOString(),
-      })
-      .eq("job_id", data.jobId)
-      .eq("staff_id", context.userId)
-      .select("id");
+const { data: updated, error } = await db
+  .from("job_applications")
+  .update({
+    work_status: data.workStatus,
+    remarks: data.remarks?.trim() || null,
+    status_updated_at: new Date().toISOString(),
+  })
+  .eq("job_id", data.jobId)
+  .eq("staff_id", context.userId)
+  .select("id");
+
+
+    
+    
 
     if (error) {
       throw new Error(`Failed to update job status: ${error.message}`);
