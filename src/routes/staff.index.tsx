@@ -6,6 +6,7 @@ import {
   listStaffJobs,
   claimJob,
   updateStaffJobStatus,
+  revokeStaffJobClaim,
   getStaffWallet,
   getStaffWalletTransactions,
   type StaffJob,
@@ -70,6 +71,8 @@ import {
   Maximize2,
   Plus,
   X,
+  MessageSquare,
+  Undo2,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -326,7 +329,7 @@ function JobDurationCounter({
 
           <span className="text-xl font-bold text-pink-500 animate-pulse pb-2">:</span>
 
-          {/* Seconds (Highlighted in Vivid Pink/Rose) */}
+          {/* Seconds */}
           <div className="flex flex-col items-center min-w-[32px]">
             <span className="text-xl sm:text-2xl font-black font-mono leading-none text-pink-600 dark:text-pink-400">
               {pad(seconds)}
@@ -357,10 +360,122 @@ function ClaimedJobCard({
   const isCompleted = tab === "completed" || job.work_status === "completed";
 
   return (
-    <Card className="flex flex-col justify-between ...">
-      {/* Header and Content remain as existing */}
-      <CardContent>
-        {/* Job details, address, elapsed counter, notes */}
+    <Card id={`job-${job.id}`} className="flex flex-col justify-between border-2 border-primary/25 bg-gradient-to-b from-card via-card to-primary/5 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-primary/40 rounded-xl overflow-hidden">
+      <CardHeader className="pb-2.5 bg-muted/20 border-b border-border/40">
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+          {isCompleted ? (
+            <Badge variant="outline" className="border-emerald-600 bg-emerald-100 text-emerald-800 text-xs font-bold dark:bg-emerald-950/60 dark:text-emerald-300">
+              <Check className="mr-1 h-3.5 w-3.5" /> Completed
+            </Badge>
+          ) : (
+            <Badge className="bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm">
+              <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> In Progress
+            </Badge>
+          )}
+        </div>
+        <CardDescription className="line-clamp-2 text-xs text-muted-foreground mt-1">
+          {job.short_description}
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="space-y-3 pb-3 text-xs">
+        {job.category_names.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {job.category_names.map((cat, i) => (
+              <Badge key={i} variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
+                {cat}
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-1.5 text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="truncate">{job.location}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>
+              {new Date(job.start_date).toLocaleDateString()} &ndash;{" "}
+              {new Date(job.end_date).toLocaleDateString()}
+            </span>
+          </div>
+        </div>
+
+        {/* Revealed Private Details */}
+        {job.details ? (
+          <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5 space-y-2.5 text-foreground overflow-hidden w-full min-w-0">
+            <div className="flex items-center justify-between gap-2 border-b border-primary/10 pb-1.5">
+              <p className="font-semibold text-primary text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                <Lock className="h-3 w-3 shrink-0" />
+                Confidential Job Details
+              </p>
+            </div>
+
+            {job.details.job_explanation && (
+              <div className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto rounded bg-background/50 p-2 border border-border/40">
+                {job.details.job_explanation}
+              </div>
+            )}
+
+            <div className="pt-1 grid grid-cols-1 gap-1.5 text-xs">
+              {job.details.contact_person_name && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="font-medium truncate">{job.details.contact_person_name}</span>
+                </div>
+              )}
+              {job.details.contact_phone_number && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <a
+                    href={`tel:${job.details.contact_phone_number}`}
+                    className="font-medium text-primary hover:underline truncate"
+                  >
+                    {job.details.contact_phone_number}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+            Loading contact details...
+          </div>
+        )}
+
+        {/* Payment / Reward Details */}
+        <JobPaymentDetails job={job} />
+
+        {/* Live Elapsed Time Counter */}
+        <JobDurationCounter
+          claimedAt={job.claimed_at ?? null}
+          completedAt={job.status_updated_at ?? null}
+          isCompleted={isCompleted}
+        />
+
+        {/* Work Status & Notes */}
+        <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Work Status:</span>
+            <Badge variant="secondary" className="capitalize text-[11px]">
+              {job.work_status ? job.work_status.replace("_", " ") : "Assigned"}
+            </Badge>
+          </div>
+          {job.remarks && (
+            <div className="text-[11px] text-muted-foreground">
+              <span className="font-medium text-foreground">Notes:</span> {job.remarks}
+            </div>
+          )}
+          {job.status_updated_at && (
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <Clock3 className="h-3 w-3" />
+              Updated {new Date(job.status_updated_at).toLocaleDateString()}
+            </div>
+          )}
+        </div>
       </CardContent>
 
       <CardFooter className="pt-2 border-t border-border/40 grid grid-cols-1 gap-2">
@@ -428,7 +543,6 @@ function ClaimedJobCard({
     </Card>
   );
 }
-
 
 function StaffDashboardPage() {
   const navigate = useNavigate();
@@ -519,7 +633,6 @@ function StaffDashboardPage() {
     try {
       setUploadingPhoto(true);
 
-      // Convert & resize image to JPEG max 800px to respect storage limits
       const compressedBlob = await new Promise<Blob>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (event) => {
@@ -613,8 +726,8 @@ function StaffDashboardPage() {
   }
 
   const [selectedJob, setSelectedJob] = useState<StaffJob | null>(null);
-  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
-  const [newStatus, setNewStatus] = useState<StaffWorkStatus>("assigned");
+  const [remarksDialogOpen, setRemarksDialogOpen] = useState(false);
+  const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
 
   const [walletModalType, setWalletModalType] = useState<"cash" | "points" | null>(null);
@@ -686,35 +799,69 @@ function StaffDashboardPage() {
     },
   });
 
-  const updateStatusMutation = useMutation({
-    mutationFn: () => {
-      if (!selectedJob) throw new Error("No job selected.");
-      return updateStaffJobStatus({
+  const updateJobStatus = useServerFn(updateStaffJobStatus);
+  const revokeJob = useServerFn(revokeStaffJobClaim);
+
+  const markCompletedMutation = useMutation({
+    mutationFn: (jobId: string) =>
+      updateJobStatus({
         data: {
-          jobId: selectedJob.id,
-          workStatus: newStatus as any,
-          remarks: remarks.trim() ? remarks.trim() : undefined,
+          jobId,
+          workStatus: "completed",
         },
-      });
-    },
+      }),
     onSuccess: () => {
-      toast.success("Job status updated successfully.");
-      queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
-      setStatusDialogOpen(false);
-      if (newStatus === "completed") {
-        setActiveTab("completed");
-      }
+      toast.success("Job marked as completed!");
+      void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+      setActiveTab("completed");
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to update job status.");
+      toast.error(err.message || "Failed to mark job as completed.");
     },
   });
 
-  function handleOpenStatusModal(job: StaffJob) {
+  const saveRemarksMutation = useMutation({
+    mutationFn: ({ jobId, text }: { jobId: string; text: string }) =>
+      updateJobStatus({
+        data: {
+          jobId,
+          workStatus: (selectedJob?.work_status as StaffWorkStatus) ?? "assigned",
+          remarks: text,
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Remarks updated successfully.");
+      void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+      setRemarksDialogOpen(false);
+      setSelectedJob(null);
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to update remarks.");
+    },
+  });
+
+  const revokeJobMutation = useMutation({
+    mutationFn: (jobId: string) => revokeJob({ data: { jobId } }),
+    onSuccess: () => {
+      toast.success("Job claim revoked. The slot is available again.");
+      void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+      setRevokeDialogOpen(false);
+      setSelectedJob(null);
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to revoke job claim.");
+    },
+  });
+
+  function handleOpenRemarks(job: StaffJob) {
     setSelectedJob(job);
-    setNewStatus((job.work_status as StaffWorkStatus) ?? "assigned");
     setRemarks(job.remarks ?? "");
-    setStatusDialogOpen(true);
+    setRemarksDialogOpen(true);
+  }
+
+  function handleOpenRevokeDialog(job: StaffJob) {
+    setSelectedJob(job);
+    setRevokeDialogOpen(true);
   }
 
   async function handleSignOut() {
@@ -739,7 +886,7 @@ function StaffDashboardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-          <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-3 sm:px-4">
           {/* Brand & Status */}
           <div className="min-w-0 pr-2">
@@ -826,7 +973,6 @@ function StaffDashboardPage() {
           </div>
         </div>
       </header>
-
 
       <main className="mx-auto max-w-5xl px-4 py-6">
         {/* Clickable Wallets Grid */}
@@ -1046,7 +1192,10 @@ function StaffDashboardPage() {
                   <ClaimedJobCard
                     key={job.id}
                     job={job}
-                    onOpenStatusModal={handleOpenStatusModal}
+                    tab="claimed"
+                    onOpenRemarks={handleOpenRemarks}
+                    onMarkCompleted={(j) => markCompletedMutation.mutate(j.id)}
+                    onRevoke={handleOpenRevokeDialog}
                   />
                 ))}
               </div>
@@ -1073,7 +1222,9 @@ function StaffDashboardPage() {
                   <ClaimedJobCard
                     key={job.id}
                     job={job}
-                    onOpenStatusModal={handleOpenStatusModal}
+                    tab="completed"
+                    onOpenRemarks={handleOpenRemarks}
+                    onRevoke={handleOpenRevokeDialog}
                   />
                 ))}
               </div>
@@ -1082,57 +1233,101 @@ function StaffDashboardPage() {
         </Tabs>
       </main>
 
-      {/* Status Update / Completion Dialog */}
-      <Dialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
+      {/* Remarks Modal Dialog */}
+      <Dialog open={remarksDialogOpen} onOpenChange={setRemarksDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Update Work Status</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 text-primary" />
+              Job Remarks &amp; Notes
+            </DialogTitle>
             <DialogDescription className="text-xs">
-              {selectedJob?.title} &ndash; Keep your supervisor informed about task progress.
+              {selectedJob?.title} &ndash; Keep notes, findings, or task progress updated for your supervisor.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Status</label>
-              <Select
-                value={newStatus}
-                onValueChange={(val) => setNewStatus(val as StaffWorkStatus)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="assigned">Assigned / In Progress</SelectItem>
-                  <SelectItem value="completed">Completed (Finished Work)</SelectItem>
-                  <SelectItem value="unable_to_complete">Unable to Complete</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                Remarks / Completion Notes (Optional)
-              </label>
-              <Textarea
-                placeholder="Add any notes, findings, or proof of task completion..."
-                value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
-                rows={3}
-                className="text-xs"
-              />
-            </div>
+          <div className="space-y-3 py-2">
+            <Textarea
+              placeholder="Enter your remarks, updates, or completion findings here..."
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              rows={4}
+              className="text-xs"
+            />
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setStatusDialogOpen(false)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRemarksDialogOpen(false)}
+              disabled={saveRemarksMutation.isPending}
+            >
               Cancel
             </Button>
             <Button
-              onClick={() => updateStatusMutation.mutate()}
-              disabled={updateStatusMutation.isPending}
+              size="sm"
+              onClick={() => {
+                if (selectedJob) {
+                  saveRemarksMutation.mutate({ jobId: selectedJob.id, text: remarks });
+                }
+              }}
+              disabled={saveRemarksMutation.isPending}
             >
-              {updateStatusMutation.isPending ? "Saving..." : "Save Updates"}
+              {saveRemarksMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Remarks"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Revoke Claim Confirmation Dialog */}
+      <Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive flex items-center gap-2">
+              <Undo2 className="h-5 w-5" />
+              Revoke Job Claim
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Are you sure you want to revoke your claim for <strong>{selectedJob?.title}</strong>? 
+              This will release your slot back to the available jobs pool.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRevokeDialogOpen(false)}
+              disabled={revokeJobMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                if (selectedJob) {
+                  revokeJobMutation.mutate(selectedJob.id);
+                }
+              }}
+              disabled={revokeJobMutation.isPending}
+            >
+              {revokeJobMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  Revoking...
+                </>
+              ) : (
+                "Confirm Revoke"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1520,7 +1715,7 @@ function StaffDashboardPage() {
                   )}
                 </div>
 
-                {/* Staff rank (read-only; admins assign this in Staff Performance & Rewards) */}
+                {/* Staff rank */}
                 <div className="rounded-lg border border-amber-300/60 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-rose-500/10 p-3.5">
                   <div className="flex items-center gap-2">
                     <Award className="h-4 w-4 text-amber-600" />
@@ -1586,7 +1781,7 @@ function StaffDashboardPage() {
                   </div>
                 </div>
 
-                {/* Skills managed independently from the rest of the profile */}
+                {/* Skills */}
                 <div className="rounded-lg border border-violet-200/70 bg-violet-500/5 p-3.5 space-y-3 dark:border-violet-900">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-violet-600" />
@@ -1646,7 +1841,7 @@ function StaffDashboardPage() {
                 {/* Work Setup & Payment */}
                 <div className="rounded-lg border p-3.5 bg-muted/20 space-y-2">
                   <h4 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground">
-                    Work Setup & Payment
+                    Work Setup &amp; Payment
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div><span className="text-muted-foreground">Work Mode:</span> <p className="font-medium capitalize">{staffProfile.work_mode || "—"}</p></div>
