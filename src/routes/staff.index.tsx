@@ -213,12 +213,13 @@ function StaffJobCard({
             "Interested (Claim Slot)"
           )}
         </Button>
-      </CardFooter>
+           </CardFooter>
     </Card>
   );
-
+}
 
 function JobDurationCounter({
+
   claimedAt,
   completedAt,
   isCompleted,
