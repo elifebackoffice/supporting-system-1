@@ -818,23 +818,28 @@ const handleOpenCompleteDialog = (job: StaffJob) => {
   const updateJobStatus = useServerFn(updateStaffJobStatus);
   const revokeJob = useServerFn(revokeStaffJobClaim);
 
-  const markCompletedMutation = useMutation({
-    mutationFn: (jobId: string) =>
-      updateJobStatus({
-        data: {
-          jobId,
-          workStatus: "completed",
-        },
-      }),
-    onSuccess: () => {
-      toast.success("Job marked as completed!");
-      void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
-      setActiveTab("completed");
-    },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to mark job as completed.");
-    },
-  });
+ const markCompletedMutation = useMutation({
+  mutationFn: ({ jobId, remarks }: { jobId: string; remarks: string }) =>
+    updateJobStatus({
+      data: {
+        jobId,
+        workStatus: "completed",
+        remarks: remarks.trim(),
+      },
+    }),
+  onSuccess: () => {
+    toast.success("Job marked as completed with remarks!");
+    void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+    setCompleteDialogOpen(false);
+    setCompletingJob(null);
+    setCompletionRemarks("");
+    setActiveTab("completed");
+  },
+  onError: (err: any) => {
+    toast.error(err.message || "Failed to mark job as completed.");
+  },
+});
+
 
   const saveRemarksMutation = useMutation({
     mutationFn: ({ jobId, text }: { jobId: string; text: string }) =>
