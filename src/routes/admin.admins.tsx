@@ -1,8 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Pencil, Plus, Search, ShieldCheck, UserRoundCog } from "lucide-react";
+import {
+  Info,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  UserCheck,
+  UserPlus,
+  UserRoundCog,
+} from "lucide-react";
 
 import {
   AdminPageHeader,
@@ -17,6 +26,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -26,9 +42,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { adminAccountsQueryOptions, dashboardMetricsQueryOptions } from "@/lib/admin-queries";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  adminAccountsQueryOptions,
+  dashboardMetricsQueryOptions,
+  staffDirectoryQueryOptions,
+} from "@/lib/admin-queries";
 import {
   createAdminAccount,
+  createAdminFromStaff,
   getCurrentUserAccess,
   updateAdminAccount,
 } from "@/lib/backoffice.functions";
@@ -48,7 +70,7 @@ const permissionLabels: Record<AdminPermission, string> = {
 };
 
 export const Route = createFileRoute("/admin/admins")({
-   beforeLoad: ({ context }) => {
+  beforeLoad: ({ context }) => {
     const access = (context as any).access;
     if (!access || !canManageAdminAccounts(access.role)) {
       throw redirect({ to: "/admin" });
@@ -77,22 +99,35 @@ export const Route = createFileRoute("/admin/admins")({
 
 function AdminsPage() {
   const { data: admins } = useSuspenseQuery(adminAccountsQueryOptions);
+  const { data: staffList = [] } = useQuery(staffDirectoryQueryOptions);
   const queryClient = useQueryClient();
   const createAdmin = useServerFn(createAdminAccount);
+  const createFromStaff = useServerFn(createAdminFromStaff);
   const updateAdmin = useServerFn(updateAdminAccount);
+
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<(typeof admins)[number] | null>(null);
+  const [createMode, setCreateMode] = useState<"staff" | "new">("staff");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
   const [permissions, setPermissions] = useState<AdminPermission[]>([]);
   const [active, setActive] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Filter out staff who are already administrators
+  const currentAdminUserIds = new Set(admins.map((a) => a.user_id));
+  const eligibleStaff = staffList.filter((s) => !currentAdminUserIds.has(s.user_id) && s.is_active);
+  const selectedStaffMember = eligibleStaff.find((s) => s.user_id === selectedStaffId);
+
   const filtered = admins.filter((admin) =>
     `${admin.full_name} ${admin.mobile_number}`.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
   function startCreate() {
     setEditing(null);
+    setCreateMode("staff");
+    setSelectedStaffId("");
     setPermissions([]);
     setActive(true);
     setErrorMessage("");
@@ -123,10 +158,13 @@ function AdminsPage() {
   async function saveAdmin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
-    const formData = new FormData(event.currentTarget);
-    const fullName = String(formData.get("full_name") ?? "").trim();
-    const mobileNumber = String(formData.get("mobile_number") ?? "");
+
+    // Editing an existing administrator
     if (editing) {
+      const formData = new FormData(event.currentTarget);
+      const fullName = String(formData.get("full_name") ?? "").trim();
+      const mobileNumber = String(formData.get("mobile_number") ?? "");
+
       setBusy(true);
       try {
         await updateAdmin({
@@ -150,6 +188,40 @@ function AdminsPage() {
       return;
     }
 
+    // Creating by selecting from staff (Uses same username & password)
+    if (createMode === "staff") {
+      if (!selectedStaffId) {
+        setErrorMessage("Please select a staff member to assign as administrator.");
+        return;
+      }
+      setBusy(true);
+      try {
+        await createFromStaff({
+          data: {
+            user_id: selectedStaffId,
+            permissions,
+          },
+        });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: adminAccountsQueryOptions.queryKey }),
+          queryClient.invalidateQueries({ queryKey: dashboardMetricsQueryOptions.queryKey }),
+        ]);
+        setOpen(false);
+      } catch (error) {
+        setErrorMessage(
+          error instanceof Error ? error.message : "Could not assign administrator role.",
+        );
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    // Creating a brand new account
+    const formData = new FormData(event.currentTarget);
+    const fullName = String(formData.get("full_name") ?? "").trim();
+    const mobileNumber = String(formData.get("mobile_number") ?? "");
+
     const result = adminCreateSchema.safeParse({
       full_name: fullName,
       mobile_number: mobileNumber,
@@ -161,6 +233,7 @@ function AdminsPage() {
       setErrorMessage(result.error.issues[0]?.message ?? "Check the administrator details.");
       return;
     }
+
     setBusy(true);
     try {
       await createAdmin({ data: result.data });
@@ -325,76 +398,58 @@ function AdminsPage() {
           <DialogHeader>
             <DialogTitle>{editing ? "Edit administrator" : "Create administrator"}</DialogTitle>
           </DialogHeader>
-          <form
-            key={editing?.user_id ?? "new"}
-            className="space-y-4"
-            onSubmit={(event) => void saveAdmin(event)}
-          >
-            <FormField id="full_name" label="Full name">
-              <Input
-                id="full_name"
-                name="full_name"
-                autoComplete="name"
-                maxLength={120}
-                defaultValue={editing?.full_name ?? ""}
-                required
-              />
-            </FormField>
-            <FormField id="mobile_number" label="10-digit mobile number">
-              <div className="flex items-center rounded-md border border-input">
-                <span className="border-r px-3 py-2 text-sm text-muted-foreground">+91</span>
+
+          {editing ? (
+            /* Editing existing administrator */
+            <form
+              key={editing.user_id}
+              className="space-y-4"
+              onSubmit={(event) => void saveAdmin(event)}
+            >
+              <FormField id="full_name" label="Full name">
                 <Input
-                  id="mobile_number"
-                  className="border-0 shadow-none focus-visible:ring-0"
-                  name="mobile_number"
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  pattern="[0-9]{10}"
-                  autoComplete="tel-national"
-                  defaultValue={editing?.mobile_number ?? ""}
+                  id="full_name"
+                  name="full_name"
+                  autoComplete="name"
+                  maxLength={120}
+                  defaultValue={editing.full_name}
                   required
                 />
-              </div>
-            </FormField>
-            {!editing && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField id="password" label="Password" hint="Use at least 8 characters.">
+              </FormField>
+              <FormField id="mobile_number" label="10-digit mobile number">
+                <div className="flex items-center rounded-md border border-input">
+                  <span className="border-r px-3 py-2 text-sm text-muted-foreground">+91</span>
                   <Input
-                    id="password"
-                    name="password"
-                    type="password"
-                    autoComplete="new-password"
+                    id="mobile_number"
+                    className="border-0 shadow-none focus-visible:ring-0"
+                    name="mobile_number"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="[0-9]{10}"
+                    autoComplete="tel-national"
+                    defaultValue={editing.mobile_number}
                     required
                   />
-                </FormField>
-                <FormField id="confirm_password" label="Confirm password">
-                  <Input
-                    id="confirm_password"
-                    name="confirm_password"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                  />
-                </FormField>
-              </div>
-            )}
-            <fieldset className="space-y-3 border-y py-4">
-              <legend className="px-1 text-sm font-medium">Permissions</legend>
-              {ADMIN_PERMISSIONS.map((permission) => (
-                <div key={permission} className="flex items-center gap-3">
-                  <Checkbox
-                    id={`permission-${permission}`}
-                    checked={permissions.includes(permission)}
-                    onCheckedChange={(checked) => togglePermission(permission, checked === true)}
-                  />
-                  <Label htmlFor={`permission-${permission}`} className="font-normal">
-                    {permissionLabels[permission]}
-                  </Label>
                 </div>
-              ))}
-            </fieldset>
-            {editing && (
+              </FormField>
+
+              <fieldset className="space-y-3 border-y py-4">
+                <legend className="px-1 text-sm font-medium">Permissions</legend>
+                {ADMIN_PERMISSIONS.map((permission) => (
+                  <div key={permission} className="flex items-center gap-3">
+                    <Checkbox
+                      id={`permission-${permission}`}
+                      checked={permissions.includes(permission)}
+                      onCheckedChange={(checked) => togglePermission(permission, checked === true)}
+                    />
+                    <Label htmlFor={`permission-${permission}`} className="font-normal">
+                      {permissionLabels[permission]}
+                    </Label>
+                  </div>
+                ))}
+              </fieldset>
+
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="admin-active">Account active</Label>
@@ -404,18 +459,181 @@ function AdminsPage() {
                 </div>
                 <Switch id="admin-active" checked={active} onCheckedChange={setActive} />
               </div>
-            )}
-            {errorMessage && <InlineError message={errorMessage} />}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy}>
-                {busy ? "Saving…" : editing ? "Save changes" : "Create admin"}
-                <ShieldCheck aria-hidden="true" />
-              </Button>
-            </div>
-          </form>
+
+              {errorMessage && <InlineError message={errorMessage} />}
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={busy}>
+                  {busy ? "Saving…" : "Save changes"}
+                  <ShieldCheck aria-hidden="true" />
+                </Button>
+              </div>
+            </form>
+          ) : (
+            /* Creating new administrator: Select from Staff or Create New */
+            <Tabs
+              value={createMode}
+              onValueChange={(val) => {
+                setCreateMode(val as "staff" | "new");
+                setErrorMessage("");
+              }}
+              className="w-full"
+            >
+              <TabsList className="grid w-full grid-cols-2 mb-4">
+                <TabsTrigger value="staff" className="gap-2">
+                  <UserCheck className="size-4" />
+                  Select from Staff
+                </TabsTrigger>
+                <TabsTrigger value="new" className="gap-2">
+                  <UserPlus className="size-4" />
+                  New Account
+                </TabsTrigger>
+              </TabsList>
+
+              <form className="space-y-4" onSubmit={(event) => void saveAdmin(event)}>
+                <TabsContent value="staff" className="space-y-4 m-0">
+                  <div className="space-y-2">
+                    <Label htmlFor="staff_select">Choose Staff Member</Label>
+                    {eligibleStaff.length === 0 ? (
+                      <p className="text-sm text-muted-foreground rounded-md border border-dashed p-3">
+                        No eligible staff members available (all active staff are already admins or none registered).
+                      </p>
+                    ) : (
+                      <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+                        <SelectTrigger id="staff_select" className="w-full">
+                          <SelectValue placeholder="Select an active staff member…" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-60">
+                          {eligibleStaff.map((staff) => (
+                            <SelectItem key={staff.user_id} value={staff.user_id}>
+                              {staff.full_name} (+91 {staff.mobile_number})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+
+                  {selectedStaffMember && (
+                    <div className="rounded-md border bg-muted/40 p-3 space-y-2 text-sm">
+                      <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Full Name:</span>
+                        <span className="font-medium">{selectedStaffMember.full_name}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Mobile (Login Username):</span>
+                        <span className="font-mono font-medium">+91 {selectedStaffMember.mobile_number}</span>
+                      </div>
+                      {selectedStaffMember.rank && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Staff Rank:</span>
+                          <Badge variant="secondary">{selectedStaffMember.rank}</Badge>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-start gap-2.5 rounded-md border border-blue-200 bg-blue-50/60 p-3 text-xs text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300">
+                    <Info className="size-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+                    <div>
+                      <p className="font-medium">Same Username & Password</p>
+                      <p className="text-blue-800 dark:text-blue-300/80">
+                        This staff member will use their registered mobile number (+91) and existing staff password to sign into the admin panel. No new password is required.
+                      </p>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="new" className="space-y-4 m-0">
+                  <FormField id="full_name" label="Full name">
+                    <Input
+                      id="full_name"
+                      name="full_name"
+                      autoComplete="name"
+                      maxLength={120}
+                      placeholder="e.g. Rahul Sharma"
+                      required={createMode === "new"}
+                    />
+                  </FormField>
+
+                  <FormField id="mobile_number" label="10-digit mobile number">
+                    <div className="flex items-center rounded-md border border-input">
+                      <span className="border-r px-3 py-2 text-sm text-muted-foreground">+91</span>
+                      <Input
+                        id="mobile_number"
+                        className="border-0 shadow-none focus-visible:ring-0"
+                        name="mobile_number"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        autoComplete="tel-national"
+                        placeholder="9876543210"
+                        required={createMode === "new"}
+                      />
+                    </div>
+                  </FormField>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField id="password" label="Password" hint="Use at least 8 characters.">
+                      <Input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autoComplete="new-password"
+                        required={createMode === "new"}
+                      />
+                    </FormField>
+                    <FormField id="confirm_password" label="Confirm password">
+                      <Input
+                        id="confirm_password"
+                        name="confirm_password"
+                        type="password"
+                        autoComplete="new-password"
+                        required={createMode === "new"}
+                      />
+                    </FormField>
+                  </div>
+                </TabsContent>
+
+                <fieldset className="space-y-3 border-y py-4">
+                  <legend className="px-1 text-sm font-medium">Permissions</legend>
+                  {ADMIN_PERMISSIONS.map((permission) => (
+                    <div key={permission} className="flex items-center gap-3">
+                      <Checkbox
+                        id={`permission-${permission}`}
+                        checked={permissions.includes(permission)}
+                        onCheckedChange={(checked) =>
+                          togglePermission(permission, checked === true)
+                        }
+                      />
+                      <Label htmlFor={`permission-${permission}`} className="font-normal">
+                        {permissionLabels[permission]}
+                      </Label>
+                    </div>
+                  ))}
+                </fieldset>
+
+                {errorMessage && <InlineError message={errorMessage} />}
+
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={busy}>
+                    {busy
+                      ? "Saving…"
+                      : createMode === "staff"
+                        ? "Assign Admin Access"
+                        : "Create admin"}
+                    <ShieldCheck aria-hidden="true" />
+                  </Button>
+                </div>
+              </form>
+            </Tabs>
+          )}
         </DialogContent>
       </Dialog>
     </>
