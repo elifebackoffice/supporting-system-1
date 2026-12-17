@@ -422,26 +422,55 @@ function ClaimedJobCard({
               </div>
             )}
 
-            <div className="pt-1 grid grid-cols-1 gap-1.5 text-xs">
-              {job.details.contact_person_name && (
-                <div className="flex items-center gap-2 min-w-0">
-                  <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  <span className="font-medium truncate">{job.details.contact_person_name}</span>
-                </div>
-              )}
-              {job.details.contact_phone_number && (
-                <div className="flex items-center gap-2 min-w-0">
-                  <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  <a
-                    href={`tel:${job.details.contact_phone_number}`}
-                    className="font-medium text-blue-600 dark:text-blue-400 hover:underline truncate"
+                       {/* Confidential Contacts List */}
+            <div className="pt-1 space-y-1.5 text-xs">
+              {job.details.contacts && job.details.contacts.length > 0 ? (
+                job.details.contacts.map((contact, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border/40 pt-1.5 first:border-0 first:pt-0"
                   >
-                    {job.details.contact_phone_number}
-                  </a>
-                </div>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <span className="font-medium truncate">{contact.name}</span>
+                    </div>
+                    {contact.phone && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <a
+                          href={`tel:${contact.phone}`}
+                          className="font-mono font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                        >
+                          {contact.phone}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <>
+                  {job.details.contact_person_name && (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <span className="font-medium truncate">{job.details.contact_person_name}</span>
+                    </div>
+                  )}
+                  {job.details.contact_phone_number && (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <a
+                        href={`tel:${job.details.contact_phone_number}`}
+                        className="font-medium text-blue-600 dark:text-blue-400 hover:underline truncate"
+                      >
+                        {job.details.contact_phone_number}
+                      </a>
+                    </div>
+                  )}
+                </>
               )}
             </div>
-          </div>
+
+            
         ) : (
           <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
             Loading contact details...
