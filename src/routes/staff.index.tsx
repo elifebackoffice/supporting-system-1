@@ -13,6 +13,7 @@ import {
   type WalletTransactionItem,
 } from "@/lib/jobs.functions";
 import type { StaffWorkStatus } from "@/lib/jobs.types";
+import { getStaffRevokeAction } from "@/lib/job-utils";
 import {
   getStaffProfileDetails,
   updateStaffOwnProfile,
@@ -143,32 +144,6 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
     </div>
   );
 }
-// Inside StaffDashboardPage in src/routes/staff.index.tsx
-
-const isRevokingCompleted = selectedJob?.work_status === "completed";
-
-// Mutation to revert completed job back to claimed
-const revertToClaimedMutation = useMutation({
-  mutationFn: (jobId: string) =>
-    updateJobStatus({
-      data: {
-        jobId,
-        workStatus: "assigned",
-      },
-    }),
-  onSuccess: () => {
-    toast.success("Job moved back to Claimed tab.");
-    void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
-    setRevokeDialogOpen(false);
-    setSelectedJob(null);
-    setActiveTab("claimed");
-  },
-  onError: (err: any) => {
-    toast.error(err.message || "Failed to move job back to claimed.");
-  },
-});
-
-
 function StaffJobCard({
   job,
   onClaim,
@@ -751,6 +726,8 @@ function StaffDashboardPage() {
   }
 
   const [selectedJob, setSelectedJob] = useState<StaffJob | null>(null);
+  const isRevokingCompleted =
+    getStaffRevokeAction(selectedJob?.work_status) === "move-to-claimed";
   const [remarksDialogOpen, setRemarksDialogOpen] = useState(false);
   const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
@@ -875,6 +852,26 @@ function StaffDashboardPage() {
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to revoke job claim.");
+    },
+  });
+
+  const revertToClaimedMutation = useMutation({
+    mutationFn: (jobId: string) =>
+      updateJobStatus({
+        data: {
+          jobId,
+          workStatus: "assigned",
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Job moved back to Claimed tab.");
+      void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+      setRevokeDialogOpen(false);
+      setSelectedJob(null);
+      setActiveTab("claimed");
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to move job back to claimed.");
     },
   });
 
@@ -1313,74 +1310,74 @@ function StaffDashboardPage() {
       </Dialog>
 
       {/* Revoke Claim Confirmation Dialog */}
-   {/* Revoke Claim Confirmation Dialog */}
-<Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
-  <DialogContent className="sm:max-w-md">
-    <DialogHeader>
-      <DialogTitle className="text-destructive flex items-center gap-2">
-        <Undo2 className="h-5 w-5" />
-        {isRevokingCompleted ? "Move Job Back to Claimed?" : "Revoke Job Claim"}
-      </DialogTitle>
-      <DialogDescription className="text-xs">
-        {isRevokingCompleted ? (
-          <>
-            Are you sure you want to revert <strong>{selectedJob?.title}</strong>? 
-            This will move the job back to your <strong>Claimed</strong> tab so you can continue working on it.
-          </>
-        ) : (
-          <>
-            Are you sure you want to revoke your claim for <strong>{selectedJob?.title}</strong>? 
-            This will release your slot back to the available jobs pool.
-          </>
-        )}
-      </DialogDescription>
-    </DialogHeader>
+      <Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Undo2 className="h-5 w-5" />
+              {isRevokingCompleted ? "Move Job Back to Claimed?" : "Revoke Job Claim"}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {isRevokingCompleted ? (
+                <>
+                  Are you sure you want to revert <strong>{selectedJob?.title}</strong>? This will
+                  move the job back to your <strong>Claimed</strong> tab so you can continue
+                  working on it.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to revoke your claim for <strong>{selectedJob?.title}</strong>?
+                  This will release your slot back to the available jobs pool.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
 
-    <DialogFooter className="gap-2 sm:gap-0">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setRevokeDialogOpen(false)}
-        disabled={revokeJobMutation.isPending || revertToClaimedMutation.isPending}
-      >
-        Cancel
-      </Button>
-      <Button
-        variant={isRevokingCompleted ? "default" : "destructive"}
-        size="sm"
-        onClick={() => {
-          if (!selectedJob) return;
-          if (isRevokingCompleted) {
-            revertToClaimedMutation.mutate(selectedJob.id);
-          } else {
-            revokeJobMutation.mutate(selectedJob.id);
-          }
-        }}
-        disabled={revokeJobMutation.isPending || revertToClaimedMutation.isPending}
-      >
-        {isRevokingCompleted ? (
-          revertToClaimedMutation.isPending ? (
-            <>
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              Moving to Claimed...
-            </>
-          ) : (
-            "Move to Claimed"
-          )
-        ) : (
-          revokeJobMutation.isPending ? (
-            <>
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              Revoking...
-            </>
-          ) : (
-            "Confirm Revoke"
-          )
-        )}
-      </Button>
-    </DialogFooter>
-  </DialogContent>
-</Dialog>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRevokeDialogOpen(false)}
+              disabled={revokeJobMutation.isPending || revertToClaimedMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant={isRevokingCompleted ? "default" : "destructive"}
+              size="sm"
+              onClick={() => {
+                if (!selectedJob) return;
+                if (isRevokingCompleted) {
+                  revertToClaimedMutation.mutate(selectedJob.id);
+                } else {
+                  revokeJobMutation.mutate(selectedJob.id);
+                }
+              }}
+              disabled={
+                !selectedJob || revokeJobMutation.isPending || revertToClaimedMutation.isPending
+              }
+            >
+              {isRevokingCompleted ? (
+                revertToClaimedMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    Moving to Claimed...
+                  </>
+                ) : (
+                  "Move to Claimed"
+                )
+              ) : revokeJobMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  Revoking...
+                </>
+              ) : (
+                "Confirm Revoke"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Wallet Transaction History Dialog */}
       <Dialog open={walletModalType !== null} onOpenChange={(open) => !open && setWalletModalType(null)}>

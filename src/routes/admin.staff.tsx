@@ -285,7 +285,7 @@ export function AdminStaffPage() {
     },
   });
   const updateRankMutation = useMutation({
-    mutationFn: saveStaffRank,
+    mutationFn: (input: { data: { user_id: string; rank: string } }) => saveStaffRank(input),
     onSuccess: (_result, variables) => {
       const rank = variables.data.rank;
       setPerformanceStaff((current) => current ? { ...current, rank } : current);

@@ -8,6 +8,12 @@ export function hasOpenSlot(availableSlots: number, appliedCount: number): boole
 
 export type JobClaimResult = "claimed" | "already_claimed" | "closed" | "full";
 
+export type StaffRevokeAction = "revoke-claim" | "move-to-claimed";
+
+export function getStaffRevokeAction(workStatus?: string | null): StaffRevokeAction {
+  return workStatus === "completed" ? "move-to-claimed" : "revoke-claim";
+}
+
 export function parseJobClaimResult(value: string): JobClaimResult | "unknown" {
   switch (value) {
     case "claimed":
