@@ -1685,15 +1685,15 @@ function AdminJobsPage() {
               </Button>
             </div>
 
-            <form onSubmit={(e) => void submitJob(e)} className="mt-6 space-y-6">
+                      <form onSubmit={(e) => void submitJob(e)} className="mt-6 space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
-               <FormField id="job-title" label="Job title">
-  <Input id="job-title" name="title" placeholder="e.g., Community Health Survey Worker" required />
-</FormField>
+                <FormField id="job-title" label="Job title">
+                  <Input id="job-title" name="title" placeholder="e.g., Community Health Survey Worker" required />
+                </FormField>
+              </div>
 
-{/* Multiple Dynamic Contacts Field */}
-<ContactFields idPrefix="create-job" initialContacts={[]} />
-
+              {/* Multiple Dynamic Contacts Field */}
+              <ContactFields idPrefix="create-job" initialContacts={[]} />
 
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="grid grid-cols-2 gap-4">
@@ -1705,6 +1705,7 @@ function AdminJobsPage() {
                   </FormField>
                 </div>
               </div>
+
 
               <FormField id="job-short-desc" label="Short description (visible in job feed)">
                 <Input id="job-short-desc" name="short_description" placeholder="Brief summary of duties and objectives" required />
