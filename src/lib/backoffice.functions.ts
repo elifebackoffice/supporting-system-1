@@ -841,6 +841,67 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
     });
   });
 
+export const createAdminFromStaff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => adminPromoteStaffSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const permissions = normalizeAdminPermissions(data.permissions);
+
+    // 1. Verify staff exists and is active
+    const { data: staffMember, error: staffError } = await supabaseAdmin
+      .from("staff_members")
+      .select("user_id, is_active")
+      .eq("user_id", data.user_id)
+      .maybeSingle();
+
+    if (staffError || !staffMember) {
+      throw new Error("Selected staff member was not found.");
+    }
+
+    // 2. Prevent duplicate admin role
+    const { data: existingRole } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user_id)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    if (existingRole) {
+      throw new Error("This staff member is already an administrator.");
+    }
+
+    // 3. Assign admin role
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .insert({ user_id: data.user_id, role: "admin" });
+
+    if (roleError) {
+      throw new Error("Could not assign administrator role to this staff member.");
+    }
+
+    // 4. Assign permissions if any selected
+    if (permissions.length) {
+      const { error: permissionError } = await supabaseAdmin
+        .from("admin_permissions")
+        .insert(
+          permissions.map((permission) => ({
+            user_id: data.user_id,
+            permission,
+            granted_by: context.userId,
+          })),
+        );
+
+      if (permissionError) {
+        throw new Error("Could not assign administrator permissions.");
+      }
+    }
+
+    return { ok: true };
+  });
+
+
 export const createAdminAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => adminCreateSchema.parse(input))
