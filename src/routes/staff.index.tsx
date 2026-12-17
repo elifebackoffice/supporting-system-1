@@ -1130,49 +1130,58 @@ const handleOpenCompleteDialog = (job: StaffJob) => {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-3 py-2 text-xs">
-                {/* Location & Dates */}
-                <div className="rounded-md border bg-muted/30 p-2.5 space-y-1.5 text-muted-foreground">
-                  <div className="flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span className="font-medium text-foreground">{viewingJob?.location}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span>
-                      {viewingJob?.start_date ? new Date(viewingJob.start_date).toLocaleDateString() : ""} –{" "}
-                      {viewingJob?.end_date ? new Date(viewingJob.end_date).toLocaleDateString() : ""}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Confidential Job Explanation & Contact Details */}
-                {viewingJob?.details ? (
-                  <div className="rounded-md border border-primary/25 bg-primary/5 p-3 space-y-2">
-                    <p className="font-semibold text-primary text-[11px] uppercase tracking-wider">
-                      Confidential Job Details
-                    </p>
-                    {viewingJob.details.job_explanation && (
-                      <p className="text-xs text-foreground/90 whitespace-pre-wrap leading-relaxed">
-                        {viewingJob.details.job_explanation}
+                                  <div className="pt-2 border-t border-border/50 space-y-2">
+                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                        Contact Person(s)
                       </p>
-                    )}
-                    <div className="pt-2 border-t border-border/50 space-y-1">
-                      <div className="flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="font-medium text-foreground">{viewingJob.details.contact_person_name}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 text-muted-foreground" />
-                        <a
-                          href={`tel:${viewingJob.details.contact_phone_number}`}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {viewingJob.details.contact_phone_number}
-                        </a>
-                      </div>
+                      {viewingJob.details.contacts && viewingJob.details.contacts.length > 0 ? (
+                        viewingJob.details.contacts.map((contact, idx) => (
+                          <div
+                            key={idx}
+                            className="flex flex-wrap items-center justify-between gap-2 text-xs bg-background/60 rounded p-2 border border-border/30"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                              <span className="font-medium text-foreground">{contact.name}</span>
+                            </div>
+                            {contact.phone && (
+                              <div className="flex items-center gap-1.5">
+                                <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                <a
+                                  href={`tel:${contact.phone}`}
+                                  className="font-mono font-medium text-primary hover:underline"
+                                >
+                                  {contact.phone}
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="space-y-1">
+                          {viewingJob.details.contact_person_name && (
+                            <div className="flex items-center gap-1.5">
+                              <User className="h-3.5 w-3.5 text-muted-foreground" />
+                              <span className="font-medium text-foreground">
+                                {viewingJob.details.contact_person_name}
+                              </span>
+                            </div>
+                          )}
+                          {viewingJob.details.contact_phone_number && (
+                            <div className="flex items-center gap-1.5">
+                              <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                              <a
+                                href={`tel:${viewingJob.details.contact_phone_number}`}
+                                className="font-medium text-primary hover:underline"
+                              >
+                                {viewingJob.details.contact_phone_number}
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
+
                 ) : (
                   <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
                     No contact details available.
