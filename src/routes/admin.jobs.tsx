@@ -244,7 +244,7 @@ function JobCompletionAction({
   );
 }
 
-function JobRow({
+function JobCard({
   job,
   busy,
   onChange,
@@ -259,87 +259,289 @@ function JobRow({
   onSelect: (job: AdminJob) => void;
   onEdit: (job: AdminJob) => void;
 }) {
-  return (
-    <TableRow
-      className="cursor-pointer transition-colors hover:bg-muted/50"
-      onClick={() => onSelect(job)}
-    >
-      <TableCell className="min-w-52">
-        <p className="font-medium text-foreground hover:underline">{job.title}</p>
-        <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <User className="size-3 shrink-0" />
-          <span>By <strong className="text-foreground">{job.creator?.full_name ?? "Admin"}</strong></span>
-        </div>
-        <p className="mt-1 max-w-xs truncate text-xs text-muted-foreground">
-          {job.short_description}
-        </p>
-      </TableCell>
-      <TableCell className="min-w-48">
-        <p className="font-medium text-xs">{job.location}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {job.start_date} – {job.end_date}
-        </p>
-      </TableCell>
+  const [isExpanded, setIsExpanded] = useState(false);
+  const claimDuration = getFirstClaimDurationMs(job);
 
-      <TableCell className="min-w-36">
-        <div className="flex flex-wrap gap-1">
-          {job.category_names.map((name, index) => (
-            <Badge key={`${job.id}-${name}-${index}`} variant="outline">
-              {name}
-            </Badge>
-          ))}
+  return (
+    <Card
+      className={cn(
+        "transition-all duration-200 border shadow-xs overflow-hidden",
+        isExpanded ? "ring-1 ring-primary/25 bg-card" : "hover:border-primary/30"
+      )}
+    >
+      <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+        {/* Collapsed Header / Summary Bar */}
+        <div className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            {/* Job Briefcase Icon Badge */}
+            <div className="size-10 rounded-lg bg-primary/10 text-primary font-semibold flex items-center justify-center shrink-0">
+              <Briefcase className="size-5" />
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              {/* Title & Badges */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="font-semibold text-foreground truncate hover:underline cursor-pointer"
+                  onClick={() => onSelect(job)}
+                  title="Click to view full job details"
+                >
+                  {job.title}
+                </span>
+                <StatusBadge status={job.status} />
+                <RewardBadges job={job} />
+                <ScheduleBadge job={job} />
+              </div>
+
+              {/* Subtitle / Key Metadata Line */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1 text-foreground/80">
+                  <User className="size-3 text-muted-foreground shrink-0" />
+                  By <strong>{job.creator?.full_name ?? "Admin"}</strong>
+                </span>
+                <span>&bull;</span>
+                <span className="flex items-center gap-1">
+                  <MapPin className="size-3 text-muted-foreground shrink-0" />
+                  {job.location}
+                </span>
+                <span>&bull;</span>
+                <span className="flex items-center gap-1">
+                  <Calendar className="size-3 text-muted-foreground shrink-0" />
+                  {job.start_date} – {job.end_date}
+                </span>
+                <span>&bull;</span>
+                <span className="flex items-center gap-1 font-medium text-foreground/90">
+                  <Users className="size-3 text-muted-foreground shrink-0" />
+                  {job.current_applied_count} / {job.available_slots} Slots filled
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Actions & Collapse Toggle Button */}
+          <div className="flex items-center gap-1.5 self-end md:self-auto shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-border/50 w-full md:w-auto justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 px-2.5 gap-1.5 text-xs text-primary border-primary/20 hover:bg-primary/10"
+              title="View full job modal & applicants"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(job);
+              }}
+            >
+              <Eye className="size-3.5" />
+              <span className="hidden sm:inline">View</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2.5 gap-1 text-xs text-muted-foreground hover:text-foreground"
+              title="Edit job"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(job);
+              }}
+            >
+              <Pencil className="size-3.5" />
+              <span className="hidden sm:inline">Edit</span>
+            </Button>
+
+            <JobCompletionAction job={job} busy={busy} onComplete={onComplete} />
+            <JobStatusSelector job={job} busy={busy} onChange={onChange} />
+
+            {/* Expand / Collapse Trigger */}
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2.5 gap-1 text-xs text-muted-foreground hover:text-foreground"
+                aria-label={isExpanded ? "Collapse details" : "Expand details"}
+              >
+                <span>{isExpanded ? "Hide" : "Details"}</span>
+                <ChevronDown
+                  className={cn(
+                    "size-4 transition-transform duration-200",
+                    isExpanded && "rotate-180"
+                  )}
+                />
+              </Button>
+            </CollapsibleTrigger>
+          </div>
         </div>
-      </TableCell>
-      <TableCell>
-        <RewardBadges job={job} />
-      </TableCell>
-      <TableCell>
-        <StatusBadge status={job.status} />
-      </TableCell>
-      <TableCell className="whitespace-nowrap">
-        {job.current_applied_count} / {job.available_slots}
-      </TableCell>
-      <TableCell>{job.current_applied_count}</TableCell>
-      <TableCell className="whitespace-nowrap">
-        {getFirstClaimDurationMs(job) === null
-          ? "Awaiting first claim"
-          : `Claimed in ${formatDuration(getFirstClaimDurationMs(job) ?? 0)}`}
-      </TableCell>
-      <TableCell className="whitespace-nowrap">
-        <ScheduleBadge job={job} />
-      </TableCell>
-      <TableCell className="text-right">
-        <div className="flex items-center justify-end gap-1.5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            title="Edit job"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(job);
-            }}
-          >
-            <Pencil className="size-4" />
-            <span className="sr-only sm:not-sr-only sm:ml-1">Edit</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(job);
-            }}
-          >
-            <Eye className="size-4" />
-            <span className="sr-only sm:not-sr-only sm:ml-1">View</span>
-          </Button>
-          <JobCompletionAction job={job} busy={busy} onComplete={onComplete} />
-          <JobStatusSelector job={job} busy={busy} onChange={onChange} />
-        </div>
-      </TableCell>
-    </TableRow>
+
+        {/* Expanded Content Drawer */}
+        <CollapsibleContent>
+          <div className="border-t bg-muted/20 p-4 space-y-4">
+            {/* Job Descriptions & Protected Supervisor Info */}
+            <div className="space-y-2">
+              <div>
+                <span className="text-xs font-medium text-muted-foreground block mb-0.5">
+                  Job Overview
+                </span>
+                <p className="text-xs text-foreground leading-relaxed">
+                  {job.short_description}
+                </p>
+              </div>
+
+              {job.details && (
+                <div className="rounded-lg border bg-background/60 p-3 space-y-2 text-xs">
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <FileText className="size-3.5 text-primary" />
+                    Supervisor &amp; Protected Instructions (Staff Reveal)
+                  </span>
+                  <p className="whitespace-pre-line text-muted-foreground">
+                    {job.details.job_explanation}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-4 pt-1.5 border-t text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <User className="size-3.5 text-muted-foreground" />
+                      <span className="font-medium">{job.details.contact_person_name}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Phone className="size-3.5 text-muted-foreground" />
+                      <a
+                        href={`tel:${job.details.contact_phone_number}`}
+                        className="font-medium text-primary hover:underline font-mono"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {job.details.contact_phone_number}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Performance & Scheduling Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 p-3 rounded-lg border bg-background/50 text-xs">
+              <div>
+                <span className="text-muted-foreground block mb-0.5">Slots &amp; Applicants</span>
+                <p className="font-medium text-foreground">
+                  {job.current_applied_count} / {job.available_slots} Filled ({job.applicants.length} applied)
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground block mb-0.5">First Claim Speed</span>
+                <p className="font-medium text-foreground">
+                  {claimDuration === null
+                    ? "Awaiting first claim"
+                    : `Claimed in ${formatDuration(claimDuration)}`}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground block mb-0.5">Schedule Window</span>
+                <p className="font-medium text-foreground">
+                  {job.start_date} – {job.end_date}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground block mb-0.5">Timestamps</span>
+                <p className="font-medium text-foreground">
+                  Posted {formatTimestampUtc(job.created_at)}
+                  {job.completed_at ? ` (Done ${formatTimestampUtc(job.completed_at)})` : ""}
+                </p>
+              </div>
+            </div>
+
+            {/* Job Categories Badges */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Tag className="size-3.5" />
+                <span>Assigned Job Categories</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {job.category_names.length > 0 ? (
+                  job.category_names.map((name, index) => (
+                    <Badge
+                      key={`${job.id}-${name}-${index}`}
+                      variant="secondary"
+                      className="text-xs px-2 py-0.5 bg-background border"
+                    >
+                      {name}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-xs text-muted-foreground italic">
+                    No categories tagged
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Claimed Staff Applicants Summary */}
+            {job.applicants.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground flex items-center gap-1.5">
+                    <Users className="size-3.5" />
+                    Claimed Staff ({job.applicants.length})
+                  </span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-xs text-primary"
+                    onClick={() => onSelect(job)}
+                  >
+                    Review applicants &amp; approve rewards &rarr;
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {job.applicants.map((app) => (
+                    <Badge
+                      key={app.staff_id}
+                      variant="outline"
+                      className="text-xs py-0.5 px-2 bg-background gap-1.5 font-normal"
+                    >
+                      <span className="font-medium">{app.full_name}</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        ({STAFF_WORK_STATUS_CONFIG[app.work_status]?.label ?? app.work_status})
+                      </span>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Expanded Footer Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
+              <div className="text-xs text-muted-foreground">
+                Job ID: <span className="font-mono">{job.id.slice(0, 8)}…</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => onSelect(job)}
+                >
+                  <Eye className="size-3.5" />
+                  Full Details &amp; Review
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => onEdit(job)}
+                >
+                  <Pencil className="size-3.5" />
+                  Edit
+                </Button>
+                <JobCompletionAction job={job} busy={busy} onComplete={onComplete} />
+                <JobStatusSelector job={job} busy={busy} onChange={onChange} />
+              </div>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </Card>
   );
 }
 
