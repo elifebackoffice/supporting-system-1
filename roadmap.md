@@ -16,3 +16,5 @@
 - [x] Confirm a separate staff mobile sign-in while keeping Admin sign-in restricted to administrators.
 - [ ] Build `/staff/login` with mobile sign-in and role-checked access to `/staff`.
 - [ ] Diagnose and reduce reported site-wide and Admin performance issues.
+- [ ] Add `/admin/analytics` with staff login activity, active-staff, completion-speed, revocation-rate, and common operational KPIs.
+- [ ] Record successful staff sign-ins and job claim/revoke/completion events for analytics, then verify the dashboard and access controls.
