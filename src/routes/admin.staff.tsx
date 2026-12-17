@@ -18,6 +18,7 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Mail,
   MapPin,
   Maximize2,
   MessageSquare,
@@ -34,6 +35,7 @@ import {
   Wallet,
   Wifi,
 } from "lucide-react";
+
 import { useServerFn } from "@tanstack/react-start";
 
 import {
