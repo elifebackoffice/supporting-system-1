@@ -1807,51 +1807,34 @@ function AdminJobsPage() {
             </TabsList>
           </div>
 
-          <TabsContent value={jobsTab} className="mt-4">
-            <Card className="overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Job Title</TableHead>
-                    <TableHead>Location &amp; Dates</TableHead>
-                    <TableHead>Categories</TableHead>
-                    <TableHead>Rewards</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Slots</TableHead>
-                    <TableHead>Applicants</TableHead>
-                    <TableHead>Claim speed</TableHead>
-                    <TableHead>Schedule</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {displayedJobs.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={10} className="py-12 text-center text-muted-foreground">
-                        {jobsTab === "completed"
-                          ? "No completed jobs yet. Jobs marked as completed will appear here."
-                          : jobsTab === "active"
-                            ? "No active jobs. Click '+ Create a staff job' above to post a new position."
-                            : "No jobs created yet."}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    displayedJobs.map((job) => (
-                      <JobRow
-                        key={job.id}
-                        job={job}
-                        busy={busy}
-                        onChange={(jobId, nextStatus) => void changeStatus(jobId, nextStatus)}
-                        onComplete={(jobId) => void changeStatus(jobId, "completed")}
-                        onSelect={(selected) => setSelectedJob(selected)}
-                        onEdit={(toEdit) => setEditingJob(toEdit)}
-                      />
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </Card>
+                   <TabsContent value={jobsTab} className="mt-4">
+            <div className="space-y-3">
+              {displayedJobs.length === 0 ? (
+                <Card className="p-8 text-center border-dashed">
+                  <p className="text-sm text-muted-foreground">
+                    {jobsTab === "completed"
+                      ? "No completed jobs yet. Jobs marked as completed will appear here."
+                      : jobsTab === "active"
+                        ? "No active jobs. Click '+ Create a staff job' above to post a new position."
+                        : "No jobs created yet."}
+                  </p>
+                </Card>
+              ) : (
+                displayedJobs.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    busy={busy}
+                    onChange={(jobId, nextStatus) => void changeStatus(jobId, nextStatus)}
+                    onComplete={(jobId) => void changeStatus(jobId, "completed")}
+                    onSelect={(selected) => setSelectedJob(selected)}
+                    onEdit={(toEdit) => setEditingJob(toEdit)}
+                  />
+                ))
+              )}
+            </div>
           </TabsContent>
+
         </Tabs>
       </section>
 
