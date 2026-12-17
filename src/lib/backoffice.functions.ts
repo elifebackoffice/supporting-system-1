@@ -8,6 +8,7 @@ import { normalizeStaffPerformance, type StaffPerformanceSummary } from "./staff
 import { resolveStaffJobPreferences } from "./staff-category-utils";
 import {
   adminCreateSchema,
+  adminPromoteStaffSchema, // <--- Add this line
   adminUpdateSchema,
   firstSuperAdminSchema,
   mobileLoginSchema,
@@ -26,6 +27,7 @@ import {
   type AdminPermission,
   type AppRole,
 } from "./backoffice.schemas";
+
 
 type UserSupabase = SupabaseClient<Database>;
 
