@@ -1687,12 +1687,13 @@ function AdminJobsPage() {
 
             <form onSubmit={(e) => void submitJob(e)} className="mt-6 space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
-                <FormField id="job-title" label="Job title">
-                  <Input id="job-title" name="title" placeholder="e.g., Community Health Survey Worker" required />
-                </FormField>
-              </div>
+               <FormField id="job-title" label="Job title">
+  <Input id="job-title" name="title" placeholder="e.g., Community Health Survey Worker" required />
+</FormField>
 
-              <ContactFields idPrefix="create-job" initialContacts={[]} />
+{/* Multiple Dynamic Contacts Field */}
+<ContactFields idPrefix="create-job" initialContacts={[]} />
+
 
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="grid grid-cols-2 gap-4">
