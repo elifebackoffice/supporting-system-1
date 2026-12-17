@@ -571,11 +571,24 @@ export const updateJobStatus = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const updateStaffWorkStatusSchema = z.object({
-  jobId: z.string().uuid("Invalid job ID"),
-  workStatus: z.enum(["assigned", "in_progress", "completed", "unable_to_complete"]),
-  remarks: z.string().max(1000, "Remarks must be 1000 characters or less").optional(),
-});
+export const updateStaffWorkStatusSchema = z
+  .object({
+    jobId: z.string().uuid("Invalid job ID"),
+    workStatus: z.enum(["assigned", "in_progress", "completed", "unable_to_complete"]),
+    remarks: z.string().max(1000, "Remarks must be 1000 characters or less").optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.workStatus === "completed") {
+        return typeof data.remarks === "string" && data.remarks.trim().length > 0;
+      }
+      return true;
+    },
+    {
+      message: "Completion remarks are mandatory before marking this job as completed.",
+      path: ["remarks"],
+    },
+  );
 
 export const updateStaffJobStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
