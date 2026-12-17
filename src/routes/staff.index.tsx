@@ -455,27 +455,7 @@ function ClaimedJobCard({
                       <span className="font-medium truncate">{job.details.contact_person_name}</span>
                     </div>
                   )}
-                  {job.details.contact_phone_number && (
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      <a
-                        href={`tel:${job.details.contact_phone_number}`}
-                        className="font-medium text-blue-600 dark:text-blue-400 hover:underline truncate"
-                      >
-                        {job.details.contact_phone_number}
-                      </a>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            
-        ) : (
-          <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-            Loading contact details...
-          </div>
-        )}
+                   {job.details.contact_phone_number && (
 
         {/* Payment / Reward Details */}
         <JobPaymentDetails job={job} />
