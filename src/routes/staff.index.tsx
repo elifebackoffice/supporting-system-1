@@ -360,8 +360,11 @@ function ClaimedJobCard({
   const isCompleted = tab === "completed" || job.work_status === "completed";
 
   return (
-    <Card id={`job-${job.id}`} className="flex flex-col justify-between border-2 border-primary/25 bg-gradient-to-b from-card via-card to-primary/5 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-primary/40 rounded-xl overflow-hidden">
-      <CardHeader className="pb-2.5 bg-muted/20 border-b border-border/40">
+    <Card
+      id={`job-${job.id}`}
+      className="flex flex-col justify-between border-2 border-blue-500/30 bg-gradient-to-b from-card via-card to-blue-500/10 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-blue-500/50 rounded-xl overflow-hidden dark:from-card dark:to-blue-950/20 dark:border-blue-400/30"
+    >
+      <CardHeader className="pb-2.5 bg-gradient-to-r from-blue-500/10 via-muted/20 to-transparent border-b border-border/40">
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
           {isCompleted ? (
@@ -369,7 +372,7 @@ function ClaimedJobCard({
               <Check className="mr-1 h-3.5 w-3.5" /> Completed
             </Badge>
           ) : (
-            <Badge className="bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm">
+            <Badge className="bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-sm">
               <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> In Progress
             </Badge>
           )}
@@ -380,19 +383,9 @@ function ClaimedJobCard({
       </CardHeader>
 
       <CardContent className="space-y-3 pb-3 text-xs">
-        {job.category_names.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {job.category_names.map((cat, i) => (
-              <Badge key={i} variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
-                {cat}
-              </Badge>
-            ))}
-          </div>
-        )}
-      <CardContent className="space-y-3 pb-3 text-xs">
-        {/* Highlighted Start and End Dates */}
-        <div className="flex items-center justify-between rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-xs font-medium dark:bg-primary/15">
-          <div className="flex items-center gap-1.5 text-primary font-semibold">
+        {/* Highlighted Start and End Dates with Blue Theme */}
+        <div className="flex items-center justify-between rounded-lg border border-blue-500/25 bg-blue-500/10 px-2.5 py-1.5 text-xs font-medium dark:bg-blue-950/30 dark:border-blue-400/30">
+          <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-semibold">
             <Calendar className="h-3.5 w-3.5 shrink-0" />
             <span className="text-[11px] uppercase tracking-wider">Duration</span>
           </div>
@@ -401,7 +394,7 @@ function ClaimedJobCard({
               {new Date(job.start_date).toLocaleDateString()}
             </span>
             <span className="text-muted-foreground font-normal text-[11px]">to</span>
-            <span className="rounded bg-background px-1.5 py-0.5 border border-primary/40 shadow-xs text-primary font-bold">
+            <span className="rounded bg-background px-1.5 py-0.5 border border-blue-500/40 shadow-xs text-blue-600 dark:text-blue-400 font-bold">
               {new Date(job.end_date).toLocaleDateString()}
             </span>
           </div>
@@ -409,12 +402,19 @@ function ClaimedJobCard({
 
         {/* Location */}
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
           <span className="truncate">{job.location}</span>
         </div>
 
         {/* Revealed Private Details */}
         {job.details ? (
+          <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-3.5 space-y-2.5 text-foreground overflow-hidden w-full min-w-0 dark:border-blue-400/20 dark:bg-blue-950/20">
+            <div className="flex items-center justify-between gap-2 border-b border-blue-500/10 pb-1.5 dark:border-blue-400/10">
+              <p className="font-semibold text-blue-600 dark:text-blue-400 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                <Lock className="h-3 w-3 shrink-0" />
+                Confidential Job Details
+              </p>
+            </div>
 
             {job.details.job_explanation && (
               <div className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto rounded bg-background/50 p-2 border border-border/40">
@@ -434,7 +434,7 @@ function ClaimedJobCard({
                   <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <a
                     href={`tel:${job.details.contact_phone_number}`}
-                    className="font-medium text-primary hover:underline truncate"
+                    className="font-medium text-blue-600 dark:text-blue-400 hover:underline truncate"
                   >
                     {job.details.contact_phone_number}
                   </a>
@@ -479,6 +479,7 @@ function ClaimedJobCard({
           )}
         </div>
       </CardContent>
+
 
       <CardFooter className="pt-2 border-t border-border/40 grid grid-cols-1 gap-2">
         {tab === "claimed" ? (
