@@ -143,6 +143,31 @@ function JobPaymentDetails({ job }: { job: StaffJob }) {
     </div>
   );
 }
+// Inside StaffDashboardPage in src/routes/staff.index.tsx
+
+const isRevokingCompleted = selectedJob?.work_status === "completed";
+
+// Mutation to revert completed job back to claimed
+const revertToClaimedMutation = useMutation({
+  mutationFn: (jobId: string) =>
+    updateJobStatus({
+      data: {
+        jobId,
+        workStatus: "assigned",
+      },
+    }),
+  onSuccess: () => {
+    toast.success("Job moved back to Claimed tab.");
+    void queryClient.invalidateQueries({ queryKey: ["staff-jobs"] });
+    setRevokeDialogOpen(false);
+    setSelectedJob(null);
+    setActiveTab("claimed");
+  },
+  onError: (err: any) => {
+    toast.error(err.message || "Failed to move job back to claimed.");
+  },
+});
+
 
 function StaffJobCard({
   job,
