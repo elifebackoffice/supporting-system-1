@@ -1231,13 +1231,14 @@ const handleOpenCompleteDialog = (job: StaffJob) => {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {activeClaimedJobs.map((job) => (
                   <ClaimedJobCard
-                    key={job.id}
-                    job={job}
-                    tab="claimed"
-                    onOpenRemarks={handleOpenRemarks}
-                    onMarkCompleted={(j) => markCompletedMutation.mutate(j.id)}
-                    onRevoke={handleOpenRevokeDialog}
-                  />
+  key={job.id}
+  job={job}
+  tab="claimed"
+  onOpenRemarks={handleOpenRemarks}
+  onMarkCompleted={handleOpenCompleteDialog}
+  onRevoke={handleOpenRevokeDialog}
+/>
+
                 ))}
               </div>
             )}
