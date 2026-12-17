@@ -389,30 +389,32 @@ function ClaimedJobCard({
             ))}
           </div>
         )}
-
-        <div className="grid grid-cols-1 gap-1.5 text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span className="truncate">{job.location}</span>
+      <CardContent className="space-y-3 pb-3 text-xs">
+        {/* Highlighted Start and End Dates */}
+        <div className="flex items-center justify-between rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-xs font-medium dark:bg-primary/15">
+          <div className="flex items-center gap-1.5 text-primary font-semibold">
+            <Calendar className="h-3.5 w-3.5 shrink-0" />
+            <span className="text-[11px] uppercase tracking-wider">Duration</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span>
-              {new Date(job.start_date).toLocaleDateString()} &ndash;{" "}
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
+            <span className="rounded bg-background px-1.5 py-0.5 border border-border/80 shadow-xs text-foreground">
+              {new Date(job.start_date).toLocaleDateString()}
+            </span>
+            <span className="text-muted-foreground font-normal text-[11px]">to</span>
+            <span className="rounded bg-background px-1.5 py-0.5 border border-primary/40 shadow-xs text-primary font-bold">
               {new Date(job.end_date).toLocaleDateString()}
             </span>
           </div>
         </div>
 
+        {/* Location */}
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <span className="truncate">{job.location}</span>
+        </div>
+
         {/* Revealed Private Details */}
         {job.details ? (
-          <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5 space-y-2.5 text-foreground overflow-hidden w-full min-w-0">
-            <div className="flex items-center justify-between gap-2 border-b border-primary/10 pb-1.5">
-              <p className="font-semibold text-primary text-[11px] uppercase tracking-wider flex items-center gap-1.5">
-                <Lock className="h-3 w-3 shrink-0" />
-                Confidential Job Details
-              </p>
-            </div>
 
             {job.details.job_explanation && (
               <div className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap break-words max-h-48 overflow-y-auto rounded bg-background/50 p-2 border border-border/40">
