@@ -70,7 +70,8 @@ import { jobCreateSchema, jobUpdateSchema } from "@/lib/jobs.schemas";
 import { createWardNumbers } from "@/lib/location-utils";
 import { supabase } from "@/integrations/supabase/client";
 import type { AdminJob } from "@/lib/jobs.functions";
-import type { JobStatus } from "@/lib/jobs.types";
+import { parseJobContacts } from "@/lib/job-utils";
+import type { JobContact, JobStatus } from "@/lib/jobs.types";
 
 const jobsSearchSchema = z.object({
   tab: z.string().default("active").catch("active"),
@@ -124,6 +125,100 @@ function statusLabel(status: JobStatus) {
   if (status === "completed") return "Completed";
   if (status === "locked") return "Fully staffed";
   return status === "open" ? "Open" : "Closed";
+}
+
+function ContactFields({
+  idPrefix,
+  initialContacts,
+}: {
+  idPrefix: string;
+  initialContacts: JobContact[];
+}) {
+  const [contacts, setContacts] = useState<JobContact[]>(() =>
+    initialContacts.length > 0 ? initialContacts.map((contact) => ({ ...contact })) : [{ name: "", phone: "" }],
+  );
+
+  return (
+    <section className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">Contact people</h3>
+          <p className="text-xs text-muted-foreground">Add one or more contacts. Each phone must be 10 digits.</p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setContacts((current) => [...current, { name: "", phone: "" }])}
+        >
+          <Plus className="mr-1.5 size-4" /> Add Contact
+        </Button>
+      </div>
+
+      <div className="space-y-3">
+        {contacts.map((contact, index) => {
+          const nameId = `${idPrefix}-contact-name-${index}`;
+          const phoneId = `${idPrefix}-contact-phone-${index}`;
+          return (
+            <div key={`${idPrefix}-contact-${index}`} className="grid gap-3 rounded-md border bg-background p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+              <div className="space-y-1.5">
+                <label htmlFor={nameId} className="text-sm font-medium">Contact person name</label>
+                <Input
+                  id={nameId}
+                  name="contact_name"
+                  value={contact.name}
+                  onChange={(event) =>
+                    setContacts((current) => current.map((item, itemIndex) =>
+                      itemIndex === index ? { ...item, name: event.target.value } : item,
+                    ))
+                  }
+                  placeholder="Full name of supervisor"
+                  maxLength={120}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor={phoneId} className="text-sm font-medium">Contact phone number (10 digits)</label>
+                <Input
+                  id={phoneId}
+                  name="contact_phone"
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]{10}"
+                  maxLength={10}
+                  value={contact.phone}
+                  onChange={(event) =>
+                    setContacts((current) => current.map((item, itemIndex) =>
+                      itemIndex === index ? { ...item, phone: event.target.value } : item,
+                    ))
+                  }
+                  placeholder="9876543210"
+                  required
+                />
+              </div>
+              {contacts.length > 1 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove contact ${index + 1}`}
+                  onClick={() => setContacts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                >
+                  <X className="size-4" />
+                </Button>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function collectContacts(formData: FormData): JobContact[] {
+  const names = formData.getAll("contact_name").map(String);
+  const phones = formData.getAll("contact_phone").map(String);
+  return names.map((name, index) => ({ name, phone: phones[index] ?? "" }));
 }
 
 function StatusBadge({ status }: { status: JobStatus }) {
@@ -396,21 +491,25 @@ function JobCard({
                   <p className="whitespace-pre-line text-muted-foreground">
                     {job.details.job_explanation}
                   </p>
-                  <div className="flex flex-wrap items-center gap-4 pt-1.5 border-t text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <User className="size-3.5 text-muted-foreground" />
-                      <span className="font-medium">{job.details.contact_person_name}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Phone className="size-3.5 text-muted-foreground" />
-                      <a
-                        href={`tel:${job.details.contact_phone_number}`}
-                        className="font-medium text-primary hover:underline font-mono"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {job.details.contact_phone_number}
-                      </a>
-                    </div>
+                  <div className="space-y-1.5 border-t pt-1.5 text-xs">
+                    {job.details.contacts.map((contact, index) => (
+                      <div key={`${contact.phone}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="flex items-center gap-1.5">
+                          <User className="size-3.5 text-muted-foreground" />
+                          <span className="font-medium">{contact.name}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <Phone className="size-3.5 text-muted-foreground" />
+                          <a
+                            href={`tel:${contact.phone}`}
+                            className="font-medium text-primary hover:underline font-mono"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            {contact.phone}
+                          </a>
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -652,20 +751,21 @@ function JobDetailDialog({
                 <p className="whitespace-pre-line text-xs text-muted-foreground">
                   {job.details.job_explanation}
                 </p>
-                <div className="mt-3 flex flex-wrap gap-4 border-t pt-2 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <User className="size-3.5 text-muted-foreground" />
-                    <span className="font-medium">{job.details.contact_person_name}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="size-3.5 text-muted-foreground" />
-                    <a
-                      href={`tel:${job.details.contact_phone_number}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {job.details.contact_phone_number}
-                    </a>
-                  </div>
+                <div className="mt-3 space-y-2 border-t pt-2 text-xs">
+                  {job.details.contacts.map((contact, index) => (
+                    <div key={`${contact.phone}-${index}`} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span className="flex items-center gap-1.5">
+                        <User className="size-3.5 text-muted-foreground" />
+                        <span className="font-medium">{contact.name}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <Phone className="size-3.5 text-muted-foreground" />
+                        <a href={`tel:${contact.phone}`} className="font-medium text-primary hover:underline">
+                          {contact.phone}
+                        </a>
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -964,8 +1064,7 @@ function JobEditDialog({
       title: String(formData.get("title") ?? ""),
       short_description: String(formData.get("short_description") ?? ""),
       job_explanation: String(formData.get("job_explanation") ?? ""),
-      contact_person_name: String(formData.get("contact_person_name") ?? ""),
-      contact_phone_number: String(formData.get("contact_phone_number") ?? ""),
+      contacts: collectContacts(formData),
       category_ids: selectedCategories,
       start_date: String(formData.get("start_date") ?? ""),
       end_date: String(formData.get("end_date") ?? ""),
@@ -1022,29 +1121,20 @@ function JobEditDialog({
                   required
                 />
               </FormField>
-              <FormField id="edit-job-contact-name" label="Contact person name">
-                <Input
-                  id="edit-job-contact-name"
-                  name="contact_person_name"
-                  defaultValue={job.details?.contact_person_name ?? ""}
-                  placeholder="Full name of supervisor"
-                  required
+              <div className="md:col-span-2">
+                <ContactFields
+                  key={job.id}
+                  idPrefix={`edit-${job.id}`}
+                  initialContacts={parseJobContacts(
+                    job.details?.contacts,
+                    job.details?.contact_person_name,
+                    job.details?.contact_phone_number,
+                  )}
                 />
-              </FormField>
+              </div>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2">
-              <FormField id="edit-job-contact-phone" label="Contact phone number (10 digits)">
-                <Input
-                  id="edit-job-contact-phone"
-                  name="contact_phone_number"
-                  type="tel"
-                  defaultValue={job.details?.contact_phone_number ?? ""}
-                  placeholder="9876543210"
-                  pattern="\d{10}"
-                  required
-                />
-              </FormField>
               <div className="grid grid-cols-2 gap-4">
                 <FormField id="edit-job-start-date" label="Start date">
                   <Input
@@ -1412,8 +1502,7 @@ function AdminJobsPage() {
       title: String(formData.get("title") ?? ""),
       short_description: String(formData.get("short_description") ?? ""),
       job_explanation: String(formData.get("job_explanation") ?? ""),
-      contact_person_name: String(formData.get("contact_person_name") ?? ""),
-      contact_phone_number: String(formData.get("contact_phone_number") ?? ""),
+      contacts: collectContacts(formData),
       category_ids: selectedCategories,
       start_date: String(formData.get("start_date") ?? ""),
       end_date: String(formData.get("end_date") ?? ""),
@@ -1582,15 +1671,11 @@ function AdminJobsPage() {
                 <FormField id="job-title" label="Job title">
                   <Input id="job-title" name="title" placeholder="e.g., Community Health Survey Worker" required />
                 </FormField>
-                <FormField id="job-contact-name" label="Contact person name">
-                  <Input id="job-contact-name" name="contact_person_name" placeholder="Full name of supervisor" required />
-                </FormField>
               </div>
 
+              <ContactFields idPrefix="create-job" initialContacts={[]} />
+
               <div className="grid gap-6 md:grid-cols-2">
-                <FormField id="job-contact-phone" label="Contact phone number (10 digits)">
-                  <Input id="job-contact-phone" name="contact_phone_number" type="tel" placeholder="9876543210" pattern="\d{10}" required />
-                </FormField>
                 <div className="grid grid-cols-2 gap-4">
                   <FormField id="job-start-date" label="Start date">
                     <Input id="job-start-date" name="start_date" type="date" required />

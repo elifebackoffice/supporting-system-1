@@ -7,14 +7,19 @@ function isCalendarDate(value: string) {
 }
 
 const calendarDateSchema = z.string().refine(isCalendarDate, "Enter a valid date.");
+const jobContactSchema = z.object({
+  name: z.string().trim().min(2, "Enter a contact person.").max(120),
+  phone: z.string().trim().regex(/^\d{10}$/, "Each contact phone number must be exactly 10 digits."),
+});
+
+const contactsSchema = z.array(jobContactSchema).min(1, "Add at least one contact person.");
 
 export const jobCreateSchema = z
   .object({
     title: z.string().trim().min(2, "Enter a job title.").max(150),
     short_description: z.string().trim().min(2, "Enter a short description.").max(500),
     job_explanation: z.string().trim().min(2, "Enter the full job explanation.").max(5000),
-    contact_person_name: z.string().trim().min(2, "Enter a contact person.").max(120),
-    contact_phone_number: z.string().regex(/^\d{10}$/, "Enter a 10-digit mobile number."),
+    contacts: contactsSchema,
     category_ids: z.array(z.string().uuid()).min(1, "Choose at least one job category."),
     start_date: calendarDateSchema,
     end_date: calendarDateSchema,
@@ -46,8 +51,7 @@ export const jobUpdateSchema = z
     title: z.string().trim().min(2, "Enter a job title.").max(150),
     short_description: z.string().trim().min(2, "Enter a short description.").max(500),
     job_explanation: z.string().trim().min(2, "Enter the full job explanation.").max(5000),
-    contact_person_name: z.string().trim().min(2, "Enter a contact person.").max(120),
-    contact_phone_number: z.string().regex(/^\d{10}$/, "Enter a 10-digit mobile number."),
+    contacts: contactsSchema,
     category_ids: z.array(z.string().uuid()).min(1, "Choose at least one job category."),
     start_date: calendarDateSchema,
     end_date: calendarDateSchema,

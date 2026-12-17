@@ -5,7 +5,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 
-import { asJobsClient, type JobsClient, type JobsDatabase, type JobStatus } from "./jobs.types";
+import { asJobsClient, type JobsClient, type JobsDatabase, type JobContact, type JobStatus } from "./jobs.types";
+import { parseJobContacts } from "./job-utils";
 import {
   claimJobSchema,
   jobCreateSchema,
@@ -72,6 +73,7 @@ export type AdminJob = {
     job_explanation: string;
     contact_person_name: string;
     contact_phone_number: string;
+    contacts: JobContact[];
   } | null;
   applicants: {
     application_id: string;
@@ -267,6 +269,11 @@ export const listAdminJobs = createServerFn({ method: "GET" })
               job_explanation: details.job_explanation,
               contact_person_name: details.contact_person_name,
               contact_phone_number: details.contact_phone_number,
+              contacts: parseJobContacts(
+                details.contacts,
+                details.contact_person_name,
+                details.contact_phone_number,
+              ),
             }
           : null,
         applicants: (applicationsResult.data ?? [])
@@ -380,11 +387,15 @@ export const createJob = createServerFn({ method: "POST" })
       .single();
     if (jobError || !job) throw new Error("Could not create this job.");
 
+    const primaryContact = data.contacts[0];
+    if (!primaryContact) throw new Error("Add at least one contact person.");
+
     const { error: detailsError } = await db.from("job_private_details").insert({
       job_id: job.id,
       job_explanation: data.job_explanation,
-      contact_person_name: data.contact_person_name,
-      contact_phone_number: data.contact_phone_number,
+      contacts: data.contacts,
+      contact_person_name: primaryContact.name,
+      contact_phone_number: primaryContact.phone,
     });
     const { error: assignmentsError } = await db
       .from("job_category_mappings")
@@ -413,6 +424,9 @@ export const updateJob = createServerFn({ method: "POST" })
     if (data.available_slots < currentJob.current_applied_count) {
       throw new Error("Available slots cannot be lower than the number of staff who claimed this job.");
     }
+
+    const primaryContact = data.contacts[0];
+    if (!primaryContact) throw new Error("Add at least one contact person.");
 
     const [existingCategoriesResult, categoriesResult, panchayathResult, wardResult] =
       await Promise.all([
@@ -494,8 +508,9 @@ export const updateJob = createServerFn({ method: "POST" })
       {
         job_id: data.job_id,
         job_explanation: data.job_explanation,
-        contact_person_name: data.contact_person_name,
-        contact_phone_number: data.contact_phone_number,
+        contacts: data.contacts,
+        contact_person_name: primaryContact.name,
+        contact_phone_number: primaryContact.phone,
       },
       { onConflict: "job_id" },
     );
@@ -719,6 +734,11 @@ export const listStaffJobs = createServerFn({ method: "GET" })
               job_explanation: details.job_explanation,
               contact_person_name: details.contact_person_name,
               contact_phone_number: details.contact_phone_number,
+              contacts: parseJobContacts(
+                details.contacts,
+                details.contact_person_name,
+                details.contact_phone_number,
+              ),
             }
           : null,
         is_claimed: !!app,

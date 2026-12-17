@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type JobStatus = "open" | "locked" | "closed" | "completed";
 export type JobApplicationStatus = "applied";
+export type JobContact = { name: string; phone: string };
 
 type LocalTable<Row, Insert, Update> = {
   Row: Row;
@@ -37,6 +38,7 @@ type JobPrivateDetailsRow = {
   job_explanation: string;
   contact_person_name: string;
   contact_phone_number: string;
+  contacts: JobContact[];
   created_at: string;
   updated_at: string;
 };

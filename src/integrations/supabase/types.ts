@@ -171,6 +171,7 @@ export type Database = {
         Row: {
           contact_person_name: string
           contact_phone_number: string
+          contacts: NonNullable<Json>
           created_at: string
           job_explanation: string
           job_id: string
@@ -180,6 +181,7 @@ export type Database = {
         Insert: {
           contact_person_name: string
           contact_phone_number: string
+          contacts?: NonNullable<Json>
           created_at?: string
           job_explanation: string
           job_id: string
@@ -188,6 +190,7 @@ export type Database = {
         Update: {
           contact_person_name?: string
           contact_phone_number?: string
+          contacts?: NonNullable<Json>
           created_at?: string
           job_explanation?: string
           job_id?: string

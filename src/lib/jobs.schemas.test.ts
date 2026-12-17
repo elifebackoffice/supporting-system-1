@@ -7,8 +7,7 @@ const validJob = {
   title: "Community outreach",
   short_description: "Support a local public service event.",
   job_explanation: "Meet the team at the ward office before the event.",
-  contact_person_name: "Asha Kumar",
-  contact_phone_number: "9876543210",
+  contacts: [{ name: "Asha Kumar", phone: "9876543210" }],
   category_ids: ["123e4567-e89b-12d3-a456-426614174002"],
   start_date: "2026-12-10",
   end_date: "2026-12-11",
@@ -21,6 +20,23 @@ describe("job management rules", () => {
   it("requires at least one available staff slot", () => {
     expect(jobCreateSchema.safeParse(validJob).success).toBe(true);
     expect(jobCreateSchema.safeParse({ ...validJob, available_slots: 0 }).success).toBe(false);
+  });
+
+  it("requires at least one contact and validates every contact phone as 10 digits", () => {
+    expect(jobCreateSchema.safeParse(validJob).success).toBe(true);
+    expect(jobCreateSchema.safeParse({ ...validJob, contacts: [] }).success).toBe(false);
+    expect(
+      jobCreateSchema.safeParse({
+        ...validJob,
+        contacts: [...validJob.contacts, { name: "Ravi Kumar", phone: "987654321" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      jobCreateSchema.safeParse({
+        ...validJob,
+        contacts: [...validJob.contacts, { name: "Ravi Kumar", phone: "9876543210" }],
+      }).success,
+    ).toBe(true);
   });
 
   it("allows a completed job status and rejects a ward without a panchayath", () => {
