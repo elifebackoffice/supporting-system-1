@@ -169,10 +169,8 @@ function StaffJobCard({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-3 pb-3 text-xs">
-        {job.category_names.length > 0 && (
-                  {/* Highlighted Start and End Dates */}
-              {/* Highlighted Start and End Dates */}
+           <CardContent className="space-y-3 pb-3 text-xs">
+        {/* Highlighted Start and End Dates */}
         <div className="flex items-center justify-between rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-xs font-medium dark:bg-primary/15">
           <div className="flex items-center gap-1.5 text-primary font-semibold">
             <Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -195,19 +193,10 @@ function StaffJobCard({
           <span className="truncate">{job.location}</span>
         </div>
 
-
-          <div className="flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span>
-              {new Date(job.start_date).toLocaleDateString()} &ndash;{" "}
-              {new Date(job.end_date).toLocaleDateString()}
-            </span>
-          </div>
-        </div>
-
         {/* Payment / Reward Details */}
         <JobPaymentDetails job={job} />
       </CardContent>
+
 
       <CardFooter className="pt-2">
         <Button
