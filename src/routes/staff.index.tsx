@@ -155,24 +155,24 @@ function StaffJobCard({
 }) {
   const remainingSlots = Math.max(0, job.available_slots - job.current_applied_count);
 
-  return (
-    <Card className="flex flex-col justify-between border-border/80 shadow-sm transition-shadow hover:shadow-md">
-      <CardHeader className="pb-3">
+    return (
+    <Card className="flex flex-col justify-between border-2 border-emerald-500/30 bg-gradient-to-b from-card via-card to-emerald-500/10 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-emerald-500/50 rounded-xl overflow-hidden dark:from-card dark:to-emerald-950/20 dark:border-emerald-500/30">
+      <CardHeader className="pb-2.5 bg-gradient-to-r from-emerald-500/10 via-muted/20 to-transparent border-b border-border/40">
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-base font-semibold leading-snug">{job.title}</CardTitle>
-          <Badge variant={remainingSlots > 0 ? "secondary" : "destructive"} className="shrink-0 text-xs">
+          <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+          <Badge variant={remainingSlots > 0 ? "secondary" : "destructive"} className="shrink-0 text-xs font-semibold">
             {remainingSlots > 0 ? `${remainingSlots} slot${remainingSlots > 1 ? "s" : ""} left` : "Filled"}
           </Badge>
         </div>
-        <CardDescription className="line-clamp-2 text-xs text-muted-foreground">
+        <CardDescription className="line-clamp-2 text-xs text-muted-foreground mt-1">
           {job.short_description}
         </CardDescription>
       </CardHeader>
 
-           <CardContent className="space-y-3 pb-3 text-xs">
-        {/* Highlighted Start and End Dates */}
-        <div className="flex items-center justify-between rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-xs font-medium dark:bg-primary/15">
-          <div className="flex items-center gap-1.5 text-primary font-semibold">
+      <CardContent className="space-y-3 pb-3 text-xs">
+        {/* Highlighted Start and End Dates with Emerald/Green Theme */}
+        <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium dark:bg-emerald-950/30 dark:border-emerald-500/30">
+          <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
             <Calendar className="h-3.5 w-3.5 shrink-0" />
             <span className="text-[11px] uppercase tracking-wider">Duration</span>
           </div>
@@ -181,7 +181,7 @@ function StaffJobCard({
               {new Date(job.start_date).toLocaleDateString()}
             </span>
             <span className="text-muted-foreground font-normal text-[11px]">to</span>
-            <span className="rounded bg-background px-1.5 py-0.5 border border-primary/40 shadow-xs text-primary font-bold">
+            <span className="rounded bg-background px-1.5 py-0.5 border border-emerald-500/40 shadow-xs text-emerald-600 dark:text-emerald-400 font-bold">
               {new Date(job.end_date).toLocaleDateString()}
             </span>
           </div>
@@ -189,7 +189,7 @@ function StaffJobCard({
 
         {/* Location */}
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span className="truncate">{job.location}</span>
         </div>
 
@@ -197,10 +197,9 @@ function StaffJobCard({
         <JobPaymentDetails job={job} />
       </CardContent>
 
-
-      <CardFooter className="pt-2">
+      <CardFooter className="pt-2 border-t border-border/40">
         <Button
-          className="w-full"
+          className="w-full bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
           size="sm"
           onClick={() => onClaim(job.id)}
           disabled={isClaiming || remainingSlots === 0}
@@ -217,7 +216,7 @@ function StaffJobCard({
       </CardFooter>
     </Card>
   );
-}
+
 
 function JobDurationCounter({
   claimedAt,
