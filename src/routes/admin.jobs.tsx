@@ -135,15 +135,19 @@ function ContactFields({
   initialContacts: JobContact[];
 }) {
   const [contacts, setContacts] = useState<JobContact[]>(() =>
-    initialContacts.length > 0 ? initialContacts.map((contact) => ({ ...contact })) : [{ name: "", phone: "" }],
+    initialContacts.length > 0
+      ? initialContacts.map((contact) => ({ ...contact }))
+      : [{ name: "", phone: "" }],
   );
 
   return (
     <section className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold">Contact people</h3>
-          <p className="text-xs text-muted-foreground">Add one or more contacts. Each phone must be 10 digits.</p>
+          <h3 className="text-sm font-semibold">Contact People</h3>
+          <p className="text-xs text-muted-foreground">
+            Add one or more supervisors or coordinators. Each phone must be exactly 10 digits.
+          </p>
         </div>
         <Button
           type="button"
@@ -160,25 +164,35 @@ function ContactFields({
           const nameId = `${idPrefix}-contact-name-${index}`;
           const phoneId = `${idPrefix}-contact-phone-${index}`;
           return (
-            <div key={`${idPrefix}-contact-${index}`} className="grid gap-3 rounded-md border bg-background p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <div
+              key={`${idPrefix}-contact-${index}`}
+              className="grid gap-3 rounded-md border bg-background p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+            >
               <div className="space-y-1.5">
-                <label htmlFor={nameId} className="text-sm font-medium">Contact person name</label>
+                <label htmlFor={nameId} className="text-sm font-medium">
+                  Contact person name <span className="text-destructive">*</span>
+                </label>
                 <Input
                   id={nameId}
                   name="contact_name"
                   value={contact.name}
                   onChange={(event) =>
-                    setContacts((current) => current.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, name: event.target.value } : item,
-                    ))
+                    setContacts((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, name: event.target.value } : item,
+                      ),
+                    )
                   }
-                  placeholder="Full name of supervisor"
+                  placeholder="e.g., Suresh Kumar"
                   maxLength={120}
                   required
                 />
               </div>
+
               <div className="space-y-1.5">
-                <label htmlFor={phoneId} className="text-sm font-medium">Contact phone number (10 digits)</label>
+                <label htmlFor={phoneId} className="text-sm font-medium">
+                  Contact phone number (10 digits) <span className="text-destructive">*</span>
+                </label>
                 <Input
                   id={phoneId}
                   name="contact_phone"
@@ -188,21 +202,26 @@ function ContactFields({
                   maxLength={10}
                   value={contact.phone}
                   onChange={(event) =>
-                    setContacts((current) => current.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, phone: event.target.value } : item,
-                    ))
+                    setContacts((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, phone: event.target.value } : item,
+                      ),
+                    )
                   }
                   placeholder="9876543210"
                   required
                 />
               </div>
+
               {contacts.length > 1 ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   aria-label={`Remove contact ${index + 1}`}
-                  onClick={() => setContacts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                  onClick={() =>
+                    setContacts((current) => current.filter((_, itemIndex) => itemIndex !== index))
+                  }
                 >
                   <X className="size-4" />
                 </Button>
