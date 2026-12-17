@@ -605,13 +605,14 @@ Preferences: ${form.job_preferences.join(", ")}`;
                             }
                           />
                         </SelectTrigger>
-                        <SelectContent>
-                          {availableWards.map((w) => (
-                            <SelectItem key={w.id || `ward-${w.ward_number}`} value={String(w.ward_number)}>
-                              Ward {w.ward_number}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
+                      <SelectContent className="max-h-60 overflow-y-auto">
+  {availableWards.map((w) => (
+    <SelectItem key={w.id || `ward-${w.ward_number}`} value={String(w.ward_number)}>
+      Ward {w.ward_number}
+    </SelectItem>
+  ))}
+</SelectContent>
+
                       </Select>
                     </div>
                   </div>
