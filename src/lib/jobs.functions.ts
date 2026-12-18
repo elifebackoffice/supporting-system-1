@@ -815,12 +815,10 @@ export const revokeStaffJobClaim = createServerFn({ method: "POST" })
       throw new Error("Cannot revoke a job whose reward has already been credited.");
     }
 
-    // 2. Delete the application using admin client to bypass RLS restrictions
-    const { error: delErr } = await supabaseAdmin
+   const { error: delErr } = await supabaseAdmin
       .from("job_applications")
       .delete()
       .eq("id", app.id);
-
     if (delErr) {
       throw new Error(`Failed to revoke claim: ${delErr.message}`);
     }
