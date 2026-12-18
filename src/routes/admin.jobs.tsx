@@ -603,40 +603,7 @@ function JobCard({
               </div>
             </div>
 
-            {/* Claimed Staff Applicants Summary */}
-            {job.applicants.length > 0 && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-muted-foreground flex items-center gap-1.5">
-                    <Users className="size-3.5" />
-                    Claimed Staff ({job.applicants.length})
-                  </span>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-xs text-primary"
-                    onClick={() => onSelect(job)}
-                  >
-                    Review applicants &amp; approve rewards &rarr;
-                  </Button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {job.applicants.map((app) => (
-                    <Badge
-                      key={app.staff_id}
-                      variant="outline"
-                      className="text-xs py-0.5 px-2 bg-background gap-1.5 font-normal"
-                    >
-                      <span className="font-medium">{app.full_name}</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        ({STAFF_WORK_STATUS_CONFIG[app.work_status]?.label ?? app.work_status})
-                      </span>
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
+            src/routes/admin.jobs.tsx
 
             {/* Expanded Footer Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
