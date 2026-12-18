@@ -729,14 +729,14 @@ function JobCard({
             </div>
 
 
-            {/* Expanded Footer Toolbar */}
+                       {/* Expanded Footer Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
               <div className="text-xs text-muted-foreground">
                 Job ID: <span className="font-mono">{job.id.slice(0, 8)}…</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                               <Button
+                <Button
                   type="button"
                   variant="outline"
                   size="sm"
@@ -756,9 +756,15 @@ function JobCard({
                   <Pencil className="size-3.5" />
                   Edit
                 </Button>
+                <JobCompletionAction job={job} busy={busy} onComplete={onComplete} />
+                <JobStatusSelector job={job} busy={busy} onChange={onChange} />
+              </div>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
 
-                      {/* Staff Remarks Click & Open Popup Dialog */}
-      {/* Staff Remarks Click & Open Popup Dialog (Outside Collapsible so it opens whether card is collapsed or expanded) */}
+      {/* Staff Remarks Click & Open Popup Dialog */}
       <Dialog open={remarksOpen} onOpenChange={setRemarksOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
@@ -858,6 +864,7 @@ function JobCard({
     </Card>
   );
 }
+
 
                 <Button
                   type="button"
