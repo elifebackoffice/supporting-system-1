@@ -78,18 +78,25 @@ export const getStaffAnalyticsData = createServerFn({ method: "GET" })
     const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
     // 1. Fetch all staff members with profiles & panchayaths
-    const { data: staffRows } = await supabaseAdmin
-      .from("staff_members")
-      .select(`
-        user_id,
-        ward_number,
-        approval_status,
-        is_active,
-        panchayaths(name),
-        profiles(full_name, mobile_number)
-      `);
+       // 1. Fetch all staff members and profiles separately
+    const [{ data: staffRows }, { data: profileRows }] = await Promise.all([
+      supabaseAdmin
+        .from("staff_members")
+        .select(`
+          user_id,
+          ward_number,
+          approval_status,
+          is_active,
+          panchayaths(name)
+        `),
+      supabaseAdmin
+        .from("profiles")
+        .select("user_id, full_name, mobile_number"),
+    ]);
 
     const staffList = staffRows || [];
+    const profileMap = new Map((profileRows || []).map((p) => [p.user_id, p]));
+
 
     // 2. Fetch all login activity
     const { data: loginLogs } = await supabaseAdmin
