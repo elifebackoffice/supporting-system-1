@@ -848,7 +848,7 @@ function JobCard({
             >
               Open Full Review &rarr;
             </Button>
-                       <Button
+                                <Button
               type="button"
               variant="outline"
               size="sm"
@@ -863,6 +863,16 @@ function JobCard({
     </Card>
   );
 }
+
+function JobDetailDialog({
+  job,
+  onClose,
+  busy,
+  onStatusChange,
+  onComplete,
+  onApproveReward,
+  onEdit,
+}: {
 
 function JobDetailDialog({
 
