@@ -24,6 +24,8 @@ import { canAccessModule, canManageAdminAccounts } from "@/lib/backoffice.schema
 
 const navigation = [
   { to: "/admin" as const, label: "Overview", icon: LayoutDashboard },
+   { to: "/admin/analytics" as const, label: "Analytics", icon: BarChart3 },
+ 
   { to: "/admin/staff" as const, label: "Staff", icon: Users, permission: "staff:view" as const },
   { to: "/admin/jobs" as const, label: "Jobs", icon: ClipboardList },
   {
