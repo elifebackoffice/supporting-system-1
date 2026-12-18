@@ -848,7 +848,7 @@ function JobCard({
             >
               Open Full Review &rarr;
             </Button>
-            <Button
+                       <Button
               type="button"
               variant="outline"
               size="sm"
@@ -864,6 +864,7 @@ function JobCard({
   );
 }
 
+function JobDetailDialog({
 
 
                 <Button
