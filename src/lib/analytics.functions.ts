@@ -132,9 +132,10 @@ export const getStaffAnalyticsData = createServerFn({ method: "GET" })
     }
 
     // Build login streaks array
+       // Build login streaks array
     const loginActivity: StaffLoginStreak[] = staffList.map((s) => {
       const login = loginsByStaff.get(s.user_id) || { total: 0, latest: null, today: false, thisWeek: false };
-      const profile = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+      const profile = profileMap.get(s.user_id);
       const panchayath = Array.isArray(s.panchayaths) ? s.panchayaths[0] : s.panchayaths;
 
       return {
@@ -151,6 +152,7 @@ export const getStaffAnalyticsData = createServerFn({ method: "GET" })
         isLoggedInThisWeek: login.thisWeek,
       };
     }).sort((a, b) => (b.lastSignedInAt || "").localeCompare(a.lastSignedInAt || ""));
+
 
     // Calculate turnaround speed metrics
     const completedApps = appList.filter((a) => a.work_status === "completed" && a.status_updated_at && a.created_at);
