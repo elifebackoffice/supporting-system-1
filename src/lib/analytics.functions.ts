@@ -195,7 +195,7 @@ export const getStaffAnalyticsData = createServerFn({ method: "GET" })
     }
 
     const revokeMetrics: StaffRevokeMetric[] = staffList.map((s) => {
-      const profile = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+      const profile = profileMap.get(s.user_id);
       const staffApps = appList.filter((a) => a.staff_id === s.user_id);
       const revoked = revokesByStaff.get(s.user_id) || 0;
       const unable = staffApps.filter((a) => a.work_status === "unable_to_complete").length;

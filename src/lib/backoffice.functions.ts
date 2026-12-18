@@ -674,18 +674,6 @@ export const signInWithMobile = createServerFn({ method: "POST" })
         email_confirm: true,
       });
     }
-    // Record login activity for staff analytics
-    await supabaseAdmin.from("staff_login_activity").insert({
-      staff_id: profile.user_id,
-      signed_in_at: new Date().toISOString(),
-    });
-
-    return {
-      access_token: sessionData.session.access_token,
-      refresh_token: sessionData.session.refresh_token,
-      user_id: profile.user_id,
-    };
-
     const url = process.env["SUPABASE_URL"];
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("Mobile sign-in is not configured.");
@@ -716,6 +704,12 @@ export const signInWithMobile = createServerFn({ method: "POST" })
     if (!profile.is_active || (staffMember && !staffMember.is_active)) {
       throw new Error("Your account has been deactivated. Please contact an administrator.");
     }
+
+    // Record login activity only after credentials and account status are verified.
+    await supabaseAdmin.from("staff_login_activity").insert({
+      staff_id: profile.user_id,
+      signed_in_at: new Date().toISOString(),
+    });
 
     return {
       access_token: sessionData.session.access_token,
