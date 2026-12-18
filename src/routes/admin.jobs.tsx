@@ -873,41 +873,6 @@ function JobDetailDialog({
   onApproveReward,
   onEdit,
 }: {
-
-
-
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs gap-1.5"
-                  onClick={() => onEdit(job)}
-                >
-                  <Pencil className="size-3.5" />
-                  Edit
-                </Button>
-                <JobCompletionAction job={job} busy={busy} onComplete={onComplete} />
-                <JobStatusSelector job={job} busy={busy} onChange={onChange} />
-              </div>
-            </div>
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </Card>
-  );
-}
-
-
-function JobDetailDialog({
-  job,
-  onClose,
-  busy,
-  onStatusChange,
-  onComplete,
-  onApproveReward,
-  onEdit,
-}: {
   job: AdminJob | null;
   onClose: () => void;
   busy: boolean;
