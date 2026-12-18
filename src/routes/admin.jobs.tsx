@@ -407,6 +407,18 @@ function JobCard({
                 <RewardBadges job={job} />
                 <ScheduleBadge job={job} />
               </div>
+{job.applicants.some((a) => Boolean(a.remarks)) && (
+  <Badge
+    variant="outline"
+    className="bg-primary/5 text-primary border-primary/20 gap-1 text-[11px] py-0.5"
+    title="Staff remarks submitted on this job"
+  >
+    <MessageSquare className="size-3" />
+    <span>
+      {job.applicants.filter((a) => Boolean(a.remarks)).length} Remarks
+    </span>
+  </Badge>
+)}
 
               {/* Subtitle / Key Metadata Line */}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
