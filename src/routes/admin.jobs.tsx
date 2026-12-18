@@ -375,7 +375,9 @@ function JobCard({
   onEdit: (job: AdminJob) => void;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [remarksOpen, setRemarksOpen] = useState(false); // <-- ADD THIS LINE
   const claimDuration = getFirstClaimDurationMs(job);
+
 
   return (
     <Card
