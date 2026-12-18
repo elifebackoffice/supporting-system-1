@@ -387,6 +387,31 @@ export type Database = {
           },
         ]
       }
+      staff_login_activity: {
+        Row: {
+          id: string
+          ip_address: string | null
+          signed_in_at: string
+          staff_id: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          ip_address?: string | null
+          signed_in_at?: string
+          staff_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          id?: string
+          ip_address?: string | null
+          signed_in_at?: string
+          staff_id?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       staff_members: {
         Row: {
           approval_status: string
@@ -448,6 +473,39 @@ export type Database = {
             columns: ["ward_id"]
             isOneToOne: false
             referencedRelation: "wards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_revocation_logs: {
+        Row: {
+          id: string
+          job_id: string | null
+          reason: string | null
+          revoked_at: string
+          staff_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          job_id?: string | null
+          reason?: string | null
+          revoked_at?: string
+          staff_id: string
+        }
+        Update: {
+          id?: string
+          job_id?: string | null
+          reason?: string | null
+          revoked_at?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_revocation_logs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
             referencedColumns: ["id"]
           },
         ]
