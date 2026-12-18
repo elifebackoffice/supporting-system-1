@@ -674,6 +674,17 @@ export const signInWithMobile = createServerFn({ method: "POST" })
         email_confirm: true,
       });
     }
+    // Record login activity for staff analytics
+    await supabaseAdmin.from("staff_login_activity").insert({
+      staff_id: profile.user_id,
+      signed_in_at: new Date().toISOString(),
+    });
+
+    return {
+      access_token: sessionData.session.access_token,
+      refresh_token: sessionData.session.refresh_token,
+      user_id: profile.user_id,
+    };
 
     const url = process.env["SUPABASE_URL"];
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
