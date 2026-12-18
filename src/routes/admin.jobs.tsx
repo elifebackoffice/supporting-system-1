@@ -874,7 +874,7 @@ function JobDetailDialog({
   onEdit,
 }: {
 
-function JobDetailDialog({
+
 
 
                 <Button
