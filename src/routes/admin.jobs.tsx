@@ -728,8 +728,7 @@ function JobCard({
               )}
             </div>
 
-
-                       {/* Expanded Footer Toolbar */}
+            {/* Expanded Footer Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
               <div className="text-xs text-muted-foreground">
                 Job ID: <span className="font-mono">{job.id.slice(0, 8)}…</span>
