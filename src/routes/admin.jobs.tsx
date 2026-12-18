@@ -603,7 +603,117 @@ function JobCard({
               </div>
             </div>
 
-            src/routes/admin.jobs.tsx
+                       {/* Claimed Staff & Work Remarks */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Users className="size-3.5" />
+                  Claimed Staff &amp; Remarks ({job.applicants.length})
+                </span>
+                {job.applicants.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-xs text-primary"
+                    onClick={() => onSelect(job)}
+                  >
+                    Review applicants &amp; approve rewards &rarr;
+                  </Button>
+                )}
+              </div>
+
+              {job.applicants.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic bg-muted/30 p-2.5 rounded-md border border-dashed">
+                  No staff members have claimed this job yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {job.applicants.map((app) => {
+                    const statusConfig =
+                      STAFF_WORK_STATUS_CONFIG[app.work_status] ?? {
+                        label: app.work_status,
+                        variant: "secondary",
+                      };
+                    const isCompleted = app.work_status === "completed";
+                    const isApproved = Boolean(app.reward_approved_at);
+
+                    return (
+                      <div
+                        key={app.staff_id}
+                        className="rounded-md border border-border/70 bg-card/60 p-2.5 text-xs space-y-2"
+                      >
+                        {/* Staff Header: Name, Mobile, Status Badge, Claimed Date */}
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-foreground">{app.full_name}</span>
+                            {app.mobile_number && (
+                              <a
+                                href={`tel:${app.mobile_number}`}
+                                className="text-[11px] text-muted-foreground hover:text-primary font-mono underline inline-flex items-center gap-1"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <Phone className="size-2.5" />
+                                {app.mobile_number}
+                              </a>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant={statusConfig.variant} className="text-[10px] py-0 px-1.5">
+                              {statusConfig.label}
+                            </Badge>
+                            <span className="text-[11px] text-muted-foreground">
+                              Claimed: {new Date(app.applied_at).toLocaleDateString()}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Staff Submitted Remarks Box */}
+                        {app.remarks ? (
+                          <div className="rounded bg-muted/60 p-2 text-foreground text-xs space-y-1 border border-border/40">
+                            <div className="flex items-center gap-1.5 font-medium text-muted-foreground text-[11px]">
+                              <MessageSquare className="size-3 text-primary shrink-0" />
+                              <span>Staff Remarks:</span>
+                            </div>
+                            <p className="whitespace-pre-line text-foreground/90 pl-4">{app.remarks}</p>
+                            {app.status_updated_at && (
+                              <p className="text-[10px] text-muted-foreground pl-4">
+                                Updated: {new Date(app.status_updated_at).toLocaleString()}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-[11px] text-muted-foreground italic flex items-center gap-1.5 pl-0.5">
+                            <MessageSquare className="size-3 opacity-40 shrink-0" />
+                            <span>No remarks submitted yet by this staff member.</span>
+                          </div>
+                        )}
+
+                        {/* Reward Status for Completed Jobs */}
+                        {isCompleted && (
+                          <div className="text-[11px] pt-1.5 border-t border-border/40 flex items-center gap-1.5">
+                            {isApproved ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1">
+                                <CheckCircle2 className="size-3 shrink-0" />
+                                Reward approved ({app.approved_cash_amount !== null ? `₹${app.approved_cash_amount}` : ""}
+                                {app.approved_cash_amount !== null && app.approved_points_amount ? " + " : ""}
+                                {app.approved_points_amount ? `${app.approved_points_amount} Pts` : ""})
+                              </span>
+                            ) : (
+                              <span className="text-amber-600 dark:text-amber-400 font-medium inline-flex items-center gap-1">
+                                <Clock3 className="size-3 shrink-0" />
+                                Awaiting reward review
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
 
             {/* Expanded Footer Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
