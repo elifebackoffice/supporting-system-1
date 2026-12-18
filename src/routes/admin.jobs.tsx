@@ -674,12 +674,19 @@ function JobCard({
                           </div>
                         </div>
 
-                        {/* Staff Submitted Remarks Box */}
+                                            {/* Staff Submitted Remarks Box */}
                         {app.remarks ? (
-                          <div className="rounded bg-muted/60 p-2 text-foreground text-xs space-y-1 border border-border/40">
-                            <div className="flex items-center gap-1.5 font-medium text-muted-foreground text-[11px]">
-                              <MessageSquare className="size-3 text-primary shrink-0" />
-                              <span>Staff Remarks:</span>
+                          <div
+                            onClick={() => setRemarksOpen(true)}
+                            className="rounded bg-muted/60 hover:bg-muted p-2 text-foreground text-xs space-y-1 border border-border/40 cursor-pointer transition-colors"
+                            title="Click to open full remarks popup"
+                          >
+                            <div className="flex items-center justify-between font-medium text-muted-foreground text-[11px]">
+                              <div className="flex items-center gap-1.5">
+                                <MessageSquare className="size-3 text-primary shrink-0" />
+                                <span>Staff Remarks:</span>
+                              </div>
+                              <span className="text-[10px] text-primary hover:underline">Click to expand &rarr;</span>
                             </div>
                             <p className="whitespace-pre-line text-foreground/90 pl-4">{app.remarks}</p>
                             {app.status_updated_at && (
@@ -694,6 +701,7 @@ function JobCard({
                             <span>No remarks submitted yet by this staff member.</span>
                           </div>
                         )}
+
 
                         {/* Reward Status for Completed Jobs */}
                         {isCompleted && (
