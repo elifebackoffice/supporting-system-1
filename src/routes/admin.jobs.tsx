@@ -736,7 +736,7 @@ function JobCard({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <Button
+                               <Button
                   type="button"
                   variant="outline"
                   size="sm"
@@ -746,6 +746,17 @@ function JobCard({
                   <Eye className="size-3.5" />
                   Full Details &amp; Review
                 </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => onEdit(job)}
+                >
+                  <Pencil className="size-3.5" />
+                  Edit
+                </Button>
+
                       {/* Staff Remarks Click & Open Popup Dialog */}
       <Dialog open={remarksOpen} onOpenChange={setRemarksOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
