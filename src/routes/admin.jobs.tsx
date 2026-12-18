@@ -746,6 +746,104 @@ function JobCard({
                   <Eye className="size-3.5" />
                   Full Details &amp; Review
                 </Button>
+                      {/* Staff Remarks Click & Open Popup Dialog */}
+      <Dialog open={remarksOpen} onOpenChange={setRemarksOpen}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <StatusBadge status={job.status} />
+              <span className="text-xs text-muted-foreground font-mono">ID: {job.id.slice(0, 8)}</span>
+            </div>
+            <DialogTitle className="text-lg font-bold flex items-center gap-2">
+              <MessageSquare className="size-4 text-primary" />
+              Staff Work Remarks
+            </DialogTitle>
+            <DialogDescription>
+              Submitted updates for &quot;{job.title}&quot;
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            {job.applicants.filter((a) => Boolean(a.remarks)).length === 0 ? (
+              <p className="text-xs text-muted-foreground italic py-4 text-center">
+                No remarks have been submitted yet for this job.
+              </p>
+            ) : (
+              job.applicants
+                .filter((a) => Boolean(a.remarks))
+                .map((app) => {
+                  const statusConfig =
+                    STAFF_WORK_STATUS_CONFIG[app.work_status] ?? {
+                      label: app.work_status,
+                      variant: "secondary",
+                    };
+                  return (
+                    <div
+                      key={app.staff_id}
+                      className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-2 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2">
+                        <div>
+                          <p className="font-semibold text-foreground text-sm">{app.full_name}</p>
+                          {app.mobile_number && (
+                            <a
+                              href={`tel:${app.mobile_number}`}
+                              className="text-muted-foreground hover:text-primary font-mono text-[11px] inline-flex items-center gap-1"
+                            >
+                              <Phone className="size-2.5" />
+                              {app.mobile_number}
+                            </a>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant={statusConfig.variant} className="text-[10px] py-0 px-1.5">
+                            {statusConfig.label}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="whitespace-pre-line text-foreground/90 font-sans leading-relaxed">
+                          {app.remarks}
+                        </p>
+                        {app.status_updated_at && (
+                          <p className="text-[10px] text-muted-foreground pt-1">
+                            Updated: {new Date(app.status_updated_at).toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+            )}
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-border/40">
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto p-0 text-xs text-primary"
+              onClick={() => {
+                setRemarksOpen(false);
+                onSelect(job);
+              }}
+            >
+              Open Full Review &rarr;
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => setRemarksOpen(false)}
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
                 <Button
                   type="button"
                   variant="outline"
