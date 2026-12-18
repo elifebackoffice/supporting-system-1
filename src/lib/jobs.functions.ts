@@ -811,14 +811,22 @@ export const revokeStaffJobClaim = createServerFn({ method: "POST" })
       throw new Error("Claim record not found or already revoked.");
     }
 
-    if (app.reward_approved_at) {
+       if (app.reward_approved_at) {
       throw new Error("Cannot revoke a job whose reward has already been credited.");
     }
 
-   const { error: delErr } = await supabaseAdmin
+    // Record revocation event for analytics before removing claim
+    await supabaseAdmin.from("staff_revocation_logs").insert({
+      staff_id: context.userId,
+      job_id: data.jobId,
+      revoked_at: new Date().toISOString(),
+    });
+
+    const { error: delErr } = await supabaseAdmin
       .from("job_applications")
       .delete()
       .eq("id", app.id);
+
     if (delErr) {
       throw new Error(`Failed to revoke claim: ${delErr.message}`);
     }
