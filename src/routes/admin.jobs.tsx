@@ -758,6 +758,7 @@ function JobCard({
                 </Button>
 
                       {/* Staff Remarks Click & Open Popup Dialog */}
+      {/* Staff Remarks Click & Open Popup Dialog (Outside Collapsible so it opens whether card is collapsed or expanded) */}
       <Dialog open={remarksOpen} onOpenChange={setRemarksOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
@@ -854,6 +855,9 @@ function JobCard({
           </div>
         </DialogContent>
       </Dialog>
+    </Card>
+  );
+}
 
                 <Button
                   type="button"
