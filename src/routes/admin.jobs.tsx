@@ -15,6 +15,7 @@ import {
   FileText,
   IndianRupee,
   MapPin,
+  MessageSquare, // <-- Add this
   Pencil,
   Phone,
   Plus,
