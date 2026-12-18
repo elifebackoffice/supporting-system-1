@@ -410,16 +410,20 @@ function JobCard({
                 <ScheduleBadge job={job} />
               </div>
 {job.applicants.some((a) => Boolean(a.remarks)) && (
-  <Badge
-    variant="outline"
-    className="bg-primary/5 text-primary border-primary/20 gap-1 text-[11px] py-0.5"
-    title="Staff remarks submitted on this job"
+  <button
+    type="button"
+    onClick={(e) => {
+      e.stopPropagation();
+      setRemarksOpen(true);
+    }}
+    className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+    title="Click to view staff remarks"
   >
     <MessageSquare className="size-3" />
     <span>
       {job.applicants.filter((a) => Boolean(a.remarks)).length} Remarks
     </span>
-  </Badge>
+  </button>
 )}
 
               {/* Subtitle / Key Metadata Line */}
