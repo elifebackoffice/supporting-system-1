@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import {
+  BarChart3,
   BriefcaseBusiness,
-
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
