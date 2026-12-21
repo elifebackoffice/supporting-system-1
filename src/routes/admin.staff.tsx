@@ -598,17 +598,18 @@ export function AdminStaffPage() {
     }
     setEditBusy(true);
     try {
-      await editStaff({
-        data: {
-          user_id: editingMember.user_id,
-          full_name: fullName,
-          date_of_birth: editDob ? format(editDob, "yyyy-MM-dd") : null,
-          panchayath_id: editPanchayath,
-          ward_id: editWard,
-          job_category_id: editCategoryIds[0] ?? null,
-          job_category_ids: editCategoryIds,
-        },
-      });
+await editStaff({
+  data: {
+    user_id: editingMember.user_id,
+    full_name: fullName,
+    date_of_birth: editDob ? format(editDob, "yyyy-MM-dd") : null,
+    panchayath_id: editPanchayath,
+    ward_id: editWard,
+    job_category_id: editCategoryIds[0] ?? null,
+    category_ids: editCategoryIds, // <--- Fixed key name
+  },
+});
+
       await queryClient.invalidateQueries({ queryKey: staffDirectoryQueryOptions.queryKey });
       await queryClient.invalidateQueries({ queryKey: dashboardMetricsQueryOptions.queryKey });
       setEditingMember(null);
