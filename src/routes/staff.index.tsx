@@ -2123,6 +2123,141 @@ const handleOpenCompleteDialog = (job: StaffJob) => {
         </DialogContent>
       </Dialog>
 
+      {/* Staff Notification Center Dialog */}
+      <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5 text-primary" /> Notifications & Alerts
+            </DialogTitle>
+            <DialogDescription>
+              View announcements sent by administrators and alerts for jobs you missed.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Tabs defaultValue="announcements" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="announcements" className="relative gap-1.5">
+                Admin Notices
+                {unreadCount > 0 && (
+                  <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="missed" className="gap-1.5">
+                Missed Jobs
+                {missedJobs.length > 0 && (
+                  <span className="ml-1 rounded-full bg-amber-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                    {missedJobs.length}
+                  </span>
+                )}
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Tab 1: Admin Announcements */}
+            <TabsContent value="announcements" className="space-y-3 pt-3">
+              {staffNotifications.length === 0 ? (
+                <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
+                  <Inbox className="h-8 w-8 text-muted-foreground/40" />
+                  No announcements from admin right now.
+                </div>
+              ) : (
+                staffNotifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className={`rounded-lg border p-3.5 transition-all ${
+                      notif.is_read
+                        ? "bg-card/60 border-border/60 text-muted-foreground"
+                        : "bg-card border-primary/40 shadow-sm"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-foreground text-sm">{notif.title}</span>
+                        {notif.priority === "urgent" && <Badge variant="destructive" className="text-[10px]">Urgent</Badge>}
+                        {notif.priority === "important" && <Badge className="bg-amber-600 text-white text-[10px]">Important</Badge>}
+                      </div>
+                      <span className="text-[11px] text-muted-foreground">
+                        {new Date(notif.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+
+                    <p className="mt-1.5 text-xs text-foreground/90 whitespace-pre-line leading-relaxed">
+                      {notif.message}
+                    </p>
+
+                    {!notif.is_read && (
+                      <div className="mt-2.5 flex justify-end">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs text-primary hover:text-primary/80"
+                          onClick={() => markReadMutation.mutate({ data: { notification_id: notif.id } })}
+                          disabled={markReadMutation.isPending}
+                        >
+                          Mark as read
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </TabsContent>
+
+            {/* Tab 2: You Missed This Job Alerts */}
+            <TabsContent value="missed" className="space-y-3 pt-3">
+              {missedJobs.length === 0 ? (
+                <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
+                  <Check className="h-8 w-8 text-emerald-500/60" />
+                  You haven&apos;t missed any recent job opportunities in your categories!
+                </div>
+              ) : (
+                missedJobs.map((job) => (
+                  <div
+                    key={job.id}
+                    className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3.5 dark:bg-amber-950/20"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                          <span className="font-semibold text-sm text-foreground">{job.title}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Alert: You missed this job opportunity ({job.reason}).
+                        </p>
+                      </div>
+                      <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-400 text-[10px]">
+                        {job.reason}
+                      </Badge>
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground border-t border-border/40 pt-2">
+                      <span className="flex items-center gap-1 font-medium text-foreground">
+                        <IndianRupee className="h-3 w-3 text-emerald-600" /> ₹{job.reward_cash}
+                        {job.reward_points > 0 && <span className="text-muted-foreground">+{job.reward_points} pts</span>}
+                      </span>
+                      <span className="ml-auto text-[11px] opacity-75">
+                        Closed: {new Date(job.closed_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </TabsContent>
+          </Tabs>
+
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setNotificationsOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
+      
       {/* Lightbox / Full-screen Photo Dialog */}
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
         <DialogContent className="max-w-md border-none bg-black/90 p-3 text-white shadow-2xl sm:max-w-lg backdrop-blur-md">
