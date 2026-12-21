@@ -21,6 +21,13 @@ import {
   addMyStaffSkill,
   removeMyStaffSkill,
 } from "@/lib/backoffice.functions";
+import {
+  listStaffNotifications,
+  markStaffNotificationRead,
+  getMissedJobsAlerts,
+  type StaffNotificationItem,
+  type MissedJobAlert,
+} from "@/lib/notifications.functions";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
