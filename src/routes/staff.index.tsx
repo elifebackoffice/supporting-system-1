@@ -1053,7 +1053,24 @@ const handleOpenCompleteDialog = (job: StaffJob) => {
                 <p className="text-[10px] text-white/80">View Details</p>
               </div>
             </button>
+                          {/* Notification Bell Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setNotificationsOpen(true)}
+              className="relative h-9 w-9 p-0 sm:h-9 sm:w-auto sm:px-2.5"
+              title="Notifications & Alerts"
+            >
+              <Bell className="h-3.5 w-3.5 sm:mr-1.5" />
+              <span className="hidden sm:inline">Alerts</span>
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white shadow-sm animate-pulse">
+                  {unreadCount}
+                </span>
+              )}
+            </Button>
 
+            
             {/* Refresh Button */}
             <Button
               variant="outline"
