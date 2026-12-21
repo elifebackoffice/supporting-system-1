@@ -74,6 +74,10 @@ import {
   ChevronRight,
   History,
   ArrowUpRight,
+    Bell,
+  AlertCircle,
+  Inbox,
+
   RotateCw,
   Camera,
   Maximize2,
