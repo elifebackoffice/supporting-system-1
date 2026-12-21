@@ -180,7 +180,9 @@ function AdminNotificationsPage() {
                       </Badge>
                     ) : item.target_type === "category" ? (
                       <Badge variant="outline" className="gap-1">
-                        Category: {categories.find((c: any) => c.id === item.target_id)?.name || "Specific Category"}
+                        Category: {categories.find((c: any) => c.id === item.target_id)?.label || "Specific Category"}
+
+                      
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="gap-1">
