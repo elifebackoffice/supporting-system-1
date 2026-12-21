@@ -267,8 +267,6 @@ function AdminNotificationsPage() {
                   <SelectContent>
                     {categories.map((cat: any) => (
                       <SelectItem key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
