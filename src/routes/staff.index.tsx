@@ -628,6 +628,34 @@ function StaffDashboardPage() {
     onError: (error) => toast.error(error instanceof Error ? error.message : "Could not remove skill."),
   });
 
+    const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  const listMyNotifications = useServerFn(listStaffNotifications);
+  const markReadFn = useServerFn(markStaffNotificationRead);
+  const listMissedJobs = useServerFn(getMissedJobsAlerts);
+
+  const { data: staffNotifications = [], refetch: refetchNotifications } = useQuery({
+    queryKey: ["staff-notifications"],
+    queryFn: () => listMyNotifications(),
+    enabled: !checkingAuth,
+  });
+
+  const { data: missedJobs = [] } = useQuery({
+    queryKey: ["staff-missed-jobs"],
+    queryFn: () => listMissedJobs(),
+    enabled: !checkingAuth,
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: markReadFn,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["staff-notifications"] });
+    },
+  });
+
+  const unreadCount = staffNotifications.filter((n) => !n.is_read).length;
+
+
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editFormData, setEditFormData] = useState({
     avatar_url: "",
