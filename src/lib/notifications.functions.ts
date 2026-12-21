@@ -30,35 +30,57 @@ export interface MissedJobAlert {
 // 1. Admin sends notification to staff
 export const sendStaffNotification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(
-    z.object({
-      title: z.string().trim().min(3, "Title must be at least 3 characters").max(120),
-      message: z.string().trim().min(5, "Message must be at least 5 characters").max(1000),
-      priority: z.enum(["normal", "important", "urgent"]).default("normal"),
-      target_type: z.enum(["all", "category", "staff"]).default("all"),
-      target_id: z.string().uuid().nullable().optional(),
-    }),
+  .inputValidator((input) =>
+    z
+      .object({
+        title: z.string().trim().min(1, "Title is required").max(120),
+        message: z.string().trim().min(1, "Message is required").max(1000),
+        priority: z.enum(["normal", "important", "urgent"]).default("normal"),
+        target_type: z.enum(["all", "category", "staff"]).default("all"),
+        target_id: z
+          .string()
+          .uuid()
+          .nullable()
+          .optional()
+          .or(z.literal(""))
+          .transform((val) => (val ? val : null)),
+      })
+      .parse(input),
   )
   .handler(async ({ context, data }) => {
     const supabase = context.supabase as any;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Verify admin role
-    const [admin, superAdmin] = await Promise.all([
-      supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    // Verify admin role or staff manager permission
+    const [{ data: isSuperAdmin }, { data: isAdmin }, { data: canManageStaff }] = await Promise.all([
       supabase.rpc("has_role", { _user_id: context.userId, _role: "super_admin" }),
+      supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+      supabase.rpc("has_permission", { _user_id: context.userId, _permission: "staff:manage" }),
     ]);
 
-    if (!admin.data && !superAdmin.data) {
+    if (!isSuperAdmin && !isAdmin && !canManageStaff) {
       throw new Error("You do not have permission to send notifications.");
     }
 
-    const { error } = await supabase.from("staff_notifications").insert({
-      created_by: context.userId,
+    // Verify creator profile exists, or default to null to avoid FK constraint violation
+    let creatorId: string | null = context.userId;
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("user_id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+
+    if (!profile) {
+      creatorId = null;
+    }
+
+    const { error } = await supabaseAdmin.from("staff_notifications").insert({
+      created_by: creatorId,
       title: data.title,
       message: data.message,
       priority: data.priority,
       target_type: data.target_type,
-      target_id: data.target_id ?? null,
+      target_id: data.target_id || null,
     });
 
     if (error) {
