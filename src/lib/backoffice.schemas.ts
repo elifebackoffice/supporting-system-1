@@ -113,12 +113,14 @@ export type StaffPasswordResetInput = z.infer<typeof staffPasswordResetSchema>;
 export const staffEditSchema = z.object({
   user_id: z.string().uuid(),
   full_name: z.string().trim().min(2, "Name must be at least 2 characters.").max(120),
-  date_of_birth: z.string().refine(isCalendarDate, "Enter a valid calendar date."),
+  date_of_birth: z.string().refine(isCalendarDate, "Enter a valid calendar date.").nullish(),
   panchayath_id: z.string().uuid("Choose a panchayath."),
   ward_id: z.string().uuid("Choose a ward."),
   category_ids: z.array(z.string().uuid()).min(1, "Select at least one job category."),
   job_category_id: z.string().uuid().optional(),
+  job_category_ids: z.array(z.string().uuid()).optional(),
 });
+
 
 export type StaffEditInput = z.infer<typeof staffEditSchema>;
 
