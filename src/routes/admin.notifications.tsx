@@ -86,11 +86,14 @@ function AdminNotificationsPage() {
       toast.error(err instanceof Error ? err.message : "Failed to send notification");
     },
   });
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !message.trim()) {
-      toast.error("Please fill in both title and message.");
+    if (!title.trim()) {
+      toast.error("Please enter a notification title.");
+      return;
+    }
+    if (!message.trim()) {
+      toast.error("Please enter a notification message.");
       return;
     }
     if ((targetType === "category" || targetType === "staff") && !targetId) {
