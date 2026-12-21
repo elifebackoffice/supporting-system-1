@@ -266,10 +266,9 @@ function AdminNotificationsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((cat: any) => (
-                      <SelectItem key={cat.id} value={cat.id}>
-                    ))}
-                  </SelectContent>
-                </Select>
+                     <SelectItem key={cat.id} value={cat.id}>
+  {cat.label}
+</SelectItem>
               </div>
             )}
 
