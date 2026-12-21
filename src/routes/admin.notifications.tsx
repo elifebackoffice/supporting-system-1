@@ -277,6 +277,23 @@ function AdminNotificationsPage() {
               </div>
             )}
 
+            {targetType === "staff" && (
+              <div className="space-y-1.5">
+                <Label>Select Staff Member *</Label>
+                <Select value={targetId} onValueChange={setTargetId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose staff member..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {staffList.map((st: any) => (
+                      <SelectItem key={st.user_id} value={st.user_id}>
+                        {st.full_name} ({st.mobile_number})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label htmlFor="message">Message Body *</Label>
