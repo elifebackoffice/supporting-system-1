@@ -28,14 +28,16 @@ const navigation = [
   { to: "/admin" as const, label: "Overview", icon: LayoutDashboard },
    { to: "/admin/analytics" as const, label: "Analytics", icon: BarChart3 },
  
-  { to: "/admin/staff" as const, label: "Staff", icon: Users, permission: "staff:view" as const },
+   { to: "/admin/staff" as const, label: "Staff", icon: Users, permission: "staff:view" as const },
   { to: "/admin/jobs" as const, label: "Jobs", icon: ClipboardList },
+  { to: "/admin/notifications" as const, label: "Notifications", icon: Bell },
   {
     to: "/admin/categories" as const,
     label: "Job categories",
     icon: BriefcaseBusiness,
     permission: "categories:manage" as const,
   },
+
   {
     to: "/admin/locations" as const,
     label: "Locations",
