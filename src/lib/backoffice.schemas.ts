@@ -201,9 +201,11 @@ export const staffCreateSchema = z
     panchayath_id: z.string().uuid(),
     ward_id: z.string().uuid(),
     job_category_id: z.string().uuid(),
+    department_ids: z.array(z.string().uuid()).default([]),
     password: passwordSchema,
     confirm_password: z.string(),
   })
+
   .refine((value) => value.password === value.confirm_password, {
     path: ["confirm_password"],
     message: "Passwords do not match.",
