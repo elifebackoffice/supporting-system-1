@@ -575,6 +575,8 @@ export function AdminStaffPage() {
     setEditDob(member.date_of_birth ? new Date(member.date_of_birth) : undefined);
     setEditPanchayath(member.panchayath_id);
     setEditWard(member.ward_id);
+        setEditDepartmentIds((member.selected_departments ?? []).map((d) => d.id));
+
     const initialCategories =
       member.selected_categories && member.selected_categories.length > 0
         ? member.selected_categories.map((c) => c.id)
@@ -608,17 +610,18 @@ export function AdminStaffPage() {
     }
     setEditBusy(true);
     try {
-await editStaff({
-  data: {
-    user_id: editingMember.user_id,
-    full_name: fullName,
-    date_of_birth: editDob ? format(editDob, "yyyy-MM-dd") : null,
-    panchayath_id: editPanchayath,
-    ward_id: editWard,
-    job_category_id: editCategoryIds[0] ?? null,
-    category_ids: editCategoryIds, // <--- Fixed key name
-  },
-});
+    await editStaff({
+      data: {
+        user_id: editingMember.user_id,
+        full_name: fullName,
+        date_of_birth: editDob ? format(editDob, "yyyy-MM-dd") : null,
+        panchayath_id: editPanchayath,
+        ward_id: editWard,
+        job_category_id: editCategoryIds[0] ?? null,
+        category_ids: editCategoryIds,
+        department_ids: editDepartmentIds,
+      },
+    });
 
       await queryClient.invalidateQueries({ queryKey: staffDirectoryQueryOptions.queryKey });
       await queryClient.invalidateQueries({ queryKey: dashboardMetricsQueryOptions.queryKey });
