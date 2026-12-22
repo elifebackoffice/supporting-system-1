@@ -117,6 +117,7 @@ export const staffEditSchema = z.object({
   panchayath_id: z.string().uuid("Choose a panchayath."),
   ward_id: z.string().uuid("Choose a ward."),
   category_ids: z.array(z.string().uuid()).min(1, "Select at least one job category."),
+  department_ids: z.array(z.string().uuid()).default([]),
   job_category_id: z.string().uuid().optional(),
   job_category_ids: z.array(z.string().uuid()).optional(),
 });
