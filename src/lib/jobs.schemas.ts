@@ -56,7 +56,8 @@ export const jobUpdateSchema = z
     short_description: z.string().trim().min(2, "Enter a short description.").max(500),
     job_explanation: z.string().trim().min(2, "Enter the full job explanation.").max(5000),
     contacts: contactsSchema,
-    category_ids: z.array(z.string().uuid()).min(1, "Choose at least one job category."),
+    category_ids: z.array(z.string().uuid()).default([]),
+    department_id: z.string().uuid().nullable().optional().or(z.literal("")).transform((v) => (v ? v : null)),
     start_date: calendarDateSchema,
     end_date: calendarDateSchema,
     panchayath_id: z.string().uuid().nullable().optional(),
@@ -65,6 +66,10 @@ export const jobUpdateSchema = z
     cash_reward_amount: z.coerce.number().min(0).nullable().optional(),
     cash_reward_variable: z.boolean().default(false),
     points_reward: z.coerce.number().int().min(0).default(0),
+  })
+  .refine((value) => Boolean(value.department_id) || value.category_ids.length > 0, {
+    path: ["category_ids"],
+    message: "Choose at least one job category or select a department.",
   })
   .refine((value) => new Set(value.category_ids).size === value.category_ids.length, {
     path: ["category_ids"],
