@@ -2374,6 +2374,38 @@ export function AdminStaffPage() {
                   </SelectContent>
                 </Select>
               </FormField>
+                            <FormField
+                id="staff-departments"
+                label="Assigned Departments (Optional)"
+                hint="Assign to one or more departments to grant access to department-specific jobs."
+              >
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {departments.map((d) => {
+                    const isSelected = selectedDepartments.includes(d.id);
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedDepartments((prev) =>
+                            prev.includes(d.id) ? prev.filter((id) => id !== d.id) : [...prev, d.id]
+                          )
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer",
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground"
+                        )}
+                      >
+                        <Building2 className="size-3.5" />
+                        {d.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </FormField>
+
               <div className="grid grid-cols-2 gap-3">
                 <FormField id="staff-password" label="Password">
                   <Input id="staff-password" type="password" name="password" required />
