@@ -1667,6 +1667,14 @@ function AdminJobsPage() {
         : activeJobs;
   const { data: categories } = useSuspenseQuery(categoriesQueryOptions);
   const { data: locations } = useSuspenseQuery(locationsQueryOptions);
+
+  // Departments query and mutation
+  const { data: departments = [], refetch: refetchDepartments } = useQuery({
+    queryKey: ["admin-departments"],
+    queryFn: () => listDepartments(),
+  });
+  const addDepartmentFn = useServerFn(createDepartment);
+
   const queryClient = useQueryClient();
   const saveJob = useServerFn(createJob);
   const changeJobStatus = useServerFn(updateJobStatus);
@@ -1681,6 +1689,12 @@ function AdminJobsPage() {
   const [panchayathWards, setPanchayathWards] = useState<Array<{ id: string; ward_number: number }>>([]);
   const [loadingWards, setLoadingWards] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  // Department state for creation
+  const [jobTargetType, setJobTargetType] = useState<"category" | "department">("category");
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>("");
+  const [newDepartmentName, setNewDepartmentName] = useState("");
+  const [isAddingDept, setIsAddingDept] = useState(false);
 
   // Reward state
   const [enableCash, setEnableCash] = useState(false);
@@ -1704,43 +1718,13 @@ function AdminJobsPage() {
     setLoadingWards(true);
 
     async function loadOrGenerateWards() {
-      const pRecord = locations.panchayaths.find((p) => p.id === selectedPanchayath);
-      const expectedCount = Math.max(1, pRecord?.ward_count ?? 25);
-
       const { data, error } = await supabase
         .from("wards")
         .select("id, ward_number")
         .eq("panchayath_id", selectedPanchayath)
-        .eq("is_active", true)
         .order("ward_number");
 
       if (!isMounted) return;
-
-      if (!error && (!data || data.length === 0)) {
-        const numbers = createWardNumbers(expectedCount);
-        const newWards = numbers.map((num) => ({
-          panchayath_id: selectedPanchayath,
-          ward_number: num,
-          ward_name: `Ward ${num}`,
-          is_active: true,
-        }));
-
-        const { data: insertedWards, error: insertError } = await supabase
-          .from("wards")
-          .insert(newWards)
-          .select("id, ward_number")
-          .order("ward_number");
-
-        if (!isMounted) return;
-        setLoadingWards(false);
-
-        if (!insertError && insertedWards && insertedWards.length > 0) {
-          setPanchayathWards(insertedWards);
-          setSelectedWard("all");
-          return;
-        }
-      }
-
       setLoadingWards(false);
       if (!error && data && data.length > 0) {
         setPanchayathWards(data);
@@ -1758,6 +1742,19 @@ function AdminJobsPage() {
     };
   }, [selectedPanchayath, locations.panchayaths]);
 
+  async function handleCreateDepartment() {
+    if (!newDepartmentName.trim()) return;
+    try {
+      const created = await addDepartmentFn({ data: { name: newDepartmentName.trim() } });
+      await refetchDepartments();
+      setSelectedDepartmentId(created.id);
+      setNewDepartmentName("");
+      setIsAddingDept(false);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to create department");
+    }
+  }
+
   async function submitJob(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
@@ -1773,7 +1770,8 @@ function AdminJobsPage() {
       short_description: String(formData.get("short_description") ?? ""),
       job_explanation: String(formData.get("job_explanation") ?? ""),
       contacts: collectContacts(formData),
-      category_ids: selectedCategories,
+      category_ids: jobTargetType === "category" ? selectedCategories : [],
+      department_id: jobTargetType === "department" ? selectedDepartmentId : null,
       start_date: String(formData.get("start_date") ?? ""),
       end_date: String(formData.get("end_date") ?? ""),
       panchayath_id: panchayathVal,
@@ -1794,6 +1792,8 @@ function AdminJobsPage() {
       await saveJob({ data: result.data });
       form.reset();
       setSelectedCategories([]);
+      setSelectedDepartmentId("");
+      setJobTargetType("category");
       setSelectedPanchayath("all");
       setSelectedWard("all");
       setEnableCash(false);
@@ -1801,142 +1801,132 @@ function AdminJobsPage() {
       setCashAmount("");
       setEnablePoints(false);
       setPointsAmount("");
-      setIsCreateOpen(false);
-      setNotice("Job created successfully.");
       await queryClient.invalidateQueries({ queryKey: adminJobsQueryOptions.queryKey });
+      setNotice("Job created successfully.");
+      setIsCreateOpen(false);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not create this job.");
+      setErrorMessage(error instanceof Error ? error.message : "Failed to create job");
     } finally {
       setBusy(false);
     }
   }
 
-  async function changeStatus(jobId: string, status: JobStatus) {
+  async function changeStatus(jobId: string, nextStatus: JobStatus) {
     setErrorMessage("");
+    setNotice("");
+    setBusy(true);
     try {
-      await changeJobStatus({ data: { job_id: jobId, status } });
-      setNotice(status === "completed" ? "Job marked completed." : "Job status updated.");
+      await changeJobStatus({ data: { job_id: jobId, status: nextStatus } });
       await queryClient.invalidateQueries({ queryKey: adminJobsQueryOptions.queryKey });
+      setNotice(`Job moved to ${statusLabel(nextStatus)}.`);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not update the job status.");
+      setErrorMessage(error instanceof Error ? error.message : "Failed to update job status");
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function handleApproveReward(applicationId: string, cashAmountVal?: number | null) {
+  async function handleApproveReward(applicationId: string, cashAmountVal: number | null) {
     setErrorMessage("");
+    setNotice("");
+    setBusy(true);
     try {
       await approveReward({
         data: {
           application_id: applicationId,
-          approved_cash_amount: cashAmountVal ?? null,
+          cash_amount: cashAmountVal,
         },
       });
-      setNotice("Reward successfully approved and credited to staff wallet.");
       await queryClient.invalidateQueries({ queryKey: adminJobsQueryOptions.queryKey });
-      setSelectedJob(null);
+      setNotice("Staff reward successfully approved and credited to wallet.");
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to approve reward.");
+      setErrorMessage(error instanceof Error ? error.message : "Failed to approve staff reward");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
-        <AdminPageHeader
-          title="Jobs"
-          description="Create, edit, and schedule staff positions across panchayaths and wards."
-        />
-        <Button
-          onClick={() => setIsCreateOpen((prev) => !prev)}
-          className="gap-2 shadow-sm"
-        >
-          <Plus className="size-4" />
-          {isCreateOpen ? "Close job form" : "Create a staff job"}
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="Job Management"
+        description="Create and assign jobs, verify coverage, and track staff completions"
+        action={
+          <Button onClick={() => setIsCreateOpen(!isCreateOpen)} variant={isCreateOpen ? "outline" : "default"}>
+            {isCreateOpen ? (
+              <>
+                <X className="mr-2 size-4" /> Cancel
+              </>
+            ) : (
+              <>
+                <Plus className="mr-2 size-4" /> Create a staff job
+              </>
+            )}
+          </Button>
+        }
+      />
 
-      {notice && (
-        <div className="mb-4 rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
-          {notice}
-        </div>
-      )}
-      {errorMessage && (
-        <div className="mb-4">
-          <InlineError message={errorMessage} />
-        </div>
-      )}
-
-      {/* KPI Performance Section */}
-      <section
-        aria-label="Jobs performance summary"
-        className="mb-6 grid gap-3 sm:grid-cols-2 2xl:grid-cols-4"
-      >
-        <Card className="p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Average claim speed</p>
-              <p className="mt-2 text-2xl font-semibold">
-                {performance.averageClaimDurationMs === null
-                  ? "—"
-                  : formatDuration(performance.averageClaimDurationMs)}
-              </p>
-            </div>
-            <Clock3 className="size-5 text-muted-foreground" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Post time to first staff claim</p>
+      {/* KPI Overview */}
+      <section aria-labelledby="kpi-heading" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <h2 id="kpi-heading" className="sr-only">
+          Job performance summary
+        </h2>
+        <Card className="p-4 border-l-4 border-l-primary shadow-xs">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Positions</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight">{jobs.length}</p>
+          <p className="text-xs text-muted-foreground mt-1">Across all status levels</p>
         </Card>
-
-        <Card className="p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Finished early</p>
-              <p className="mt-2 text-2xl font-semibold">{performance.earlyCompletedJobs}</p>
-            </div>
-            <CheckCircle2 className="size-5 text-emerald-600" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Jobs closed ahead of plan</p>
+        <Card className="p-4 border-l-4 border-l-emerald-500 shadow-xs">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Slots Utilization</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+            {performance.utilizationRate}%
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {performance.totalClaimedSlots} of {performance.totalAvailableSlots} slots filled
+          </p>
         </Card>
-
-        <Card className="p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">On schedule</p>
-              <p className="mt-2 text-2xl font-semibold">{performance.onTimeCount}</p>
-            </div>
-            <Calendar className="size-5 text-muted-foreground" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Within expected timeline</p>
+        <Card className="p-4 border-l-4 border-l-blue-500 shadow-xs">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Active Assignments</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400">
+            {performance.activeAssignments}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">Open, claimed, or in progress</p>
         </Card>
-
-        <Card className="p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">High risk</p>
-              <p className="mt-2 text-2xl font-semibold text-destructive">{performance.riskCount}</p>
-            </div>
-            <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Late or overdue assignments</p>
+        <Card className="p-4 border-l-4 border-l-purple-500 shadow-xs">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Completed Work</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-purple-600 dark:text-purple-400">
+            {performance.completedJobs}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">{performance.completionRate}% completion rate</p>
         </Card>
       </section>
 
-      {/* Creation Card */}
+      {errorMessage && <InlineError message={errorMessage} />}
+      {notice && (
+        <Card className="p-4 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">
+          <p className="text-sm font-medium">{notice}</p>
+        </Card>
+      )}
+
+      {/* Creation Drawer */}
       {isCreateOpen && (
-        <section className="mb-10 transition-all animate-in fade-in slide-in-from-top-2">
-          <Card className="p-6 border-primary/30 shadow-md">
-            <div className="flex items-center justify-between border-b pb-4">
+        <section aria-labelledby="create-job-heading">
+          <Card className="p-6 border shadow-md animate-in fade-in-50 duration-200">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b">
               <div>
-                <h2 className="text-lg font-semibold">Create a staff job</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Provide the role overview, schedule, location coverage, rewards, and staff slots.
+                <h2 id="create-job-heading" className="text-lg font-bold">
+                  Post a New Staff Job
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Jobs appear immediately in staff feeds filtered by their assigned categories or department.
                 </p>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setIsCreateOpen(false)} className="size-8 p-0">
+              <Button size="sm" variant="ghost" onClick={() => setIsCreateOpen(false)}>
                 <X className="size-4" />
               </Button>
             </div>
 
-                      <form onSubmit={(e) => void submitJob(e)} className="mt-6 space-y-6">
+            <form onSubmit={submitJob} className="space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
                 <FormField id="job-title" label="Job title">
                   <Input id="job-title" name="title" placeholder="e.g., Community Health Survey Worker" required />
@@ -1957,134 +1947,223 @@ function AdminJobsPage() {
                 </div>
               </div>
 
-
               <FormField id="job-short-desc" label="Short description (visible in job feed)">
-                <Input id="job-short-desc" name="short_description" placeholder="Brief summary of duties and objectives" required />
+                <Input
+                  id="job-short-desc"
+                  name="short_description"
+                  placeholder="Brief summary of duties and objectives"
+                  required
+                />
               </FormField>
 
               <FormField id="job-explanation" label="Full job explanation (revealed after staff claim)">
-                <Textarea id="job-explanation" name="job_explanation" rows={4} placeholder="Detailed instructions, reporting location, deliverables, and expectations" required />
+                <Textarea
+                  id="job-explanation"
+                  name="job_explanation"
+                  rows={4}
+                  placeholder="Detailed instructions, reporting location, deliverables, and expectations"
+                  required
+                />
               </FormField>
 
-              {/* Categories */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Job categories (check all that apply)</label>
-                <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                  {activeCategories.map((category) => {
-                    const checked = selectedCategories.includes(category.id);
-                    return (
-                      <label key={category.id} className="flex cursor-pointer items-center gap-2 rounded-md border p-3 transition-colors hover:bg-muted/50">
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={(isSelected) => {
-                            setSelectedCategories((prev) =>
-                              isSelected ? [...prev, category.id] : prev.filter((id) => id !== category.id),
-                            );
-                          }}
-                        />
-                        <span className="text-sm font-medium">{category.name}</span>
-                      </label>
-                    );
-                  })}
+              {/* Target Selector: Standard Job (by Category) vs Department Job */}
+              <div className="space-y-3 rounded-lg border p-4 bg-muted/20">
+                <label className="text-sm font-medium block">Job Target Assignment</label>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer text-sm font-medium">
+                    <input
+                      type="radio"
+                      name="job_target_type"
+                      value="category"
+                      checked={jobTargetType === "category"}
+                      onChange={() => {
+                        setJobTargetType("category");
+                        setSelectedDepartmentId("");
+                      }}
+                      className="accent-primary"
+                    />
+                    Standard Job (by Category)
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-sm font-medium">
+                    <input
+                      type="radio"
+                      name="job_target_type"
+                      value="department"
+                      checked={jobTargetType === "department"}
+                      onChange={() => {
+                        setJobTargetType("department");
+                        setSelectedCategories([]);
+                      }}
+                      className="accent-primary"
+                    />
+                    Department Job
+                  </label>
                 </div>
+
+                {jobTargetType === "category" ? (
+                  <div className="space-y-2 pt-1">
+                    <label className="text-xs text-muted-foreground">Select one or more job categories:</label>
+                    <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                      {activeCategories.map((category) => {
+                        const checked = selectedCategories.includes(category.id);
+                        return (
+                          <label
+                            key={category.id}
+                            className="flex cursor-pointer items-center gap-2 rounded-md border p-3 transition-colors hover:bg-muted/50"
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={(isSelected) => {
+                                setSelectedCategories((prev) =>
+                                  isSelected ? [...prev, category.id] : prev.filter((id) => id !== category.id),
+                                );
+                              }}
+                            />
+                            <span className="text-sm font-medium">{category.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs text-muted-foreground">Select the target department:</label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs h-7 text-primary"
+                        onClick={() => setIsAddingDept(!isAddingDept)}
+                      >
+                        {isAddingDept ? "Cancel" : "+ Add New Department"}
+                      </Button>
+                    </div>
+
+                    {isAddingDept && (
+                      <div className="flex gap-2 p-3 border rounded-md bg-background">
+                        <Input
+                          placeholder="Department name (e.g., Accounts, Field Inspection)"
+                          value={newDepartmentName}
+                          onChange={(e) => setNewDepartmentName(e.target.value)}
+                          className="h-8 text-sm"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-8 shrink-0"
+                          onClick={() => void handleCreateDepartment()}
+                          disabled={!newDepartmentName.trim()}
+                        >
+                          Save
+                        </Button>
+                      </div>
+                    )}
+
+                    <Select value={selectedDepartmentId} onValueChange={setSelectedDepartmentId}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Choose a department" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {departments.map((dept) => (
+                          <SelectItem key={dept.id} value={dept.id}>
+                            {dept.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
 
-              {/* Compensation & Rewards Section */}
-              <div className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-4">
-                <div className="font-semibold text-sm">Job Compensation &amp; Rewards</div>
+              {/* Compensation & Rewards Configuration */}
+              <div className="rounded-lg border p-4 bg-muted/20 space-y-4">
+                <h3 className="font-semibold text-sm">Compensation &amp; Incentives (Optional)</h3>
+                <p className="text-xs text-muted-foreground">
+                  Incentives are credited automatically to staff wallets upon completion approval.
+                </p>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="enable_cash"
-                      checked={enableCash}
-                      onCheckedChange={(c) => setEnableCash(!!c)}
-                    />
-                    <label htmlFor="enable_cash" className="text-sm font-medium cursor-pointer">
-                      Enable Cash Payment
-                    </label>
-                  </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-3 rounded-md border p-3 bg-background">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="enable-cash"
+                        checked={enableCash}
+                        onCheckedChange={(val) => {
+                          setEnableCash(Boolean(val));
+                          if (!val) {
+                            setCashVariable(false);
+                            setCashAmount("");
+                          }
+                        }}
+                      />
+                      <label htmlFor="enable-cash" className="text-sm font-medium cursor-pointer">
+                        Enable Cash Reward (₹)
+                      </label>
+                    </div>
 
-                  {enableCash && (
-                    <div className="pl-6 space-y-3">
-                      <div className="flex items-center gap-4 text-sm">
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="cash_type"
-                            checked={!cashVariable}
-                            onChange={() => setCashVariable(false)}
-                          />
-                          Direct / Fixed Payment
-                        </label>
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="cash_type"
+                    {enableCash && (
+                      <div className="space-y-2 pl-6 pt-1">
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="cash-var"
                             checked={cashVariable}
-                            onChange={() => setCashVariable(true)}
+                            onCheckedChange={(val) => {
+                              setCashVariable(Boolean(val));
+                              if (val) setCashAmount("");
+                            }}
                           />
-                          Continuous Monitoring (Performance Variable)
-                        </label>
-                      </div>
-
-                      {!cashVariable ? (
-                        <div>
-                          <label className="text-xs text-muted-foreground block mb-1">
-                            Fixed Cash Amount (₹)
+                          <label htmlFor="cash-var" className="text-xs text-muted-foreground cursor-pointer">
+                            Performance-evaluated (Admin sets amount on completion)
                           </label>
+                        </div>
+                        {!cashVariable && (
                           <Input
                             type="number"
-                            min="1"
-                            step="0.01"
-                            placeholder="e.g. 500.00"
+                            placeholder="Fixed amount (e.g. 500)"
                             value={cashAmount}
                             onChange={(e) => setCashAmount(e.target.value)}
+                            min={1}
                             required={enableCash && !cashVariable}
                           />
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground bg-muted/50 p-2.5 rounded border border-border/50">
-                          Payment amount will be determined and approved by an admin based on evaluated performance upon task completion.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-3 pt-3 border-t border-border/40">
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="enable_points"
-                      checked={enablePoints}
-                      onCheckedChange={(c) => setEnablePoints(!!c)}
-                    />
-                    <label htmlFor="enable_points" className="text-sm font-medium cursor-pointer">
-                      Enable Reward Points
-                    </label>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  {enablePoints && (
-                    <div className="pl-6">
-                      <label className="text-xs text-muted-foreground block mb-1">
-                        Points Awarded
-                      </label>
-                      <Input
-                        type="number"
-                        min="1"
-                        step="1"
-                        placeholder="e.g. 50"
-                        value={pointsAmount}
-                        onChange={(e) => setPointsAmount(e.target.value)}
-                        required={enablePoints}
+                  <div className="space-y-3 rounded-md border p-3 bg-background">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="enable-pts"
+                        checked={enablePoints}
+                        onCheckedChange={(val) => {
+                          setEnablePoints(Boolean(val));
+                          if (!val) setPointsAmount("");
+                        }}
                       />
+                      <label htmlFor="enable-pts" className="text-sm font-medium cursor-pointer">
+                        Enable Performance Points
+                      </label>
                     </div>
-                  )}
+
+                    {enablePoints && (
+                      <div className="pl-6 pt-1">
+                        <Input
+                          type="number"
+                          placeholder="Points awarded (e.g. 100)"
+                          value={pointsAmount}
+                          onChange={(e) => setPointsAmount(e.target.value)}
+                          min={1}
+                          required={enablePoints}
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Locations */}
-              <div className="grid gap-6 sm:grid-cols-2">
+              {/* Geographical Coverage & Slots */}
+              <div className="grid gap-6 md:grid-cols-2">
                 <FormField id="job-panchayath" label="Panchayath coverage">
                   <Select value={selectedPanchayath} onValueChange={setSelectedPanchayath}>
                     <SelectTrigger id="job-panchayath">
@@ -2093,21 +2172,37 @@ function AdminJobsPage() {
                     <SelectContent>
                       <SelectItem value="all">🌐 All Panchayaths (Global)</SelectItem>
                       {activePanchayaths.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>{p.name} ({p.district})</SelectItem>
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name} ({p.district})
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </FormField>
 
                 <FormField id="job-ward" label="Ward coverage">
-                  <Select value={selectedWard} onValueChange={setSelectedWard} disabled={selectedPanchayath === "all" || loadingWards}>
+                  <Select
+                    value={selectedWard}
+                    onValueChange={setSelectedWard}
+                    disabled={selectedPanchayath === "all" || loadingWards}
+                  >
                     <SelectTrigger id="job-ward">
-                      <SelectValue placeholder={selectedPanchayath === "all" ? "All Wards (Global)" : loadingWards ? "Loading…" : "Choose a ward"} />
+                      <SelectValue
+                        placeholder={
+                          selectedPanchayath === "all"
+                            ? "All Wards (Global)"
+                            : loadingWards
+                              ? "Loading…"
+                              : "Choose a ward"
+                        }
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">📍 All Wards (Entire Selected Panchayath)</SelectItem>
                       {panchayathWards.map((w) => (
-                        <SelectItem key={w.id} value={w.id}>Ward {w.ward_number}</SelectItem>
+                        <SelectItem key={w.id} value={w.id}>
+                          Ward {w.ward_number}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -2124,7 +2219,12 @@ function AdminJobsPage() {
                 <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={busy || selectedCategories.length === 0}>
+                <Button
+                  type="submit"
+                  disabled={
+                    busy || (jobTargetType === "category" ? selectedCategories.length === 0 : !selectedDepartmentId)
+                  }
+                >
                   {busy ? "Creating job…" : "Create Job"}
                 </Button>
               </div>
@@ -2133,8 +2233,7 @@ function AdminJobsPage() {
         </section>
       )}
 
-      {/* Table Section */}
-          {/* Jobs Tabs & Table Section */}
+      {/* Jobs Tabs & Table Section */}
       <section aria-labelledby="jobs-table-heading" className="space-y-4">
         <Tabs
           value={jobsTab}
@@ -2157,14 +2256,18 @@ function AdminJobsPage() {
               </TabsTrigger>
               <TabsTrigger value="all" className="gap-2">
                 All Jobs
-                <Badge variant="outline" className="px-1.5 py-0 text-[11px]">
+                <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
                   {jobs.length}
                 </Badge>
               </TabsTrigger>
             </TabsList>
+
+            <span className="text-xs text-muted-foreground">
+              Showing <strong>{displayedJobs.length}</strong> {jobsTab} positions
+            </span>
           </div>
 
-                   <TabsContent value={jobsTab} className="mt-4">
+          <TabsContent value={jobsTab} className="mt-4">
             <div className="space-y-3">
               {displayedJobs.length === 0 ? (
                 <Card className="p-8 text-center border-dashed">
@@ -2191,10 +2294,8 @@ function AdminJobsPage() {
               )}
             </div>
           </TabsContent>
-
         </Tabs>
       </section>
-
 
       <JobDetailDialog
         job={selectedJob}
@@ -2212,6 +2313,7 @@ function AdminJobsPage() {
         activeCategories={activeCategories}
         activePanchayaths={activePanchayaths}
         locations={locations}
+        departments={departments}
         onSuccess={async () => {
           await queryClient.invalidateQueries({ queryKey: adminJobsQueryOptions.queryKey });
           setNotice("Job updated successfully.");
@@ -2220,3 +2322,4 @@ function AdminJobsPage() {
     </>
   );
 }
+
