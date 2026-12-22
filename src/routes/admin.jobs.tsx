@@ -965,13 +965,24 @@ function JobDetailDialog({
                   Slots: <strong>{job.current_applied_count}</strong> of <strong>{job.available_slots}</strong> filled
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1">
-                {job.category_names.map((cat, idx) => (
-                  <Badge key={idx} variant="secondary" className="text-xs">
-                    {cat}
+                          <div className="flex flex-wrap items-center gap-1">
+                {job.department_name ? (
+                  <Badge
+                    variant="outline"
+                    className="border-purple-500/30 bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 text-xs gap-1"
+                  >
+                    <Building2 className="size-3" />
+                    {job.department_name}
                   </Badge>
-                ))}
+                ) : (
+                  job.category_names.map((cat, idx) => (
+                    <Badge key={idx} variant="secondary" className="text-xs">
+                      {cat}
+                    </Badge>
+                  ))
+                )}
               </div>
+
             </div>
 
             <div className="rounded-md border p-3 bg-muted/20">
