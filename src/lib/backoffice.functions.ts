@@ -180,6 +180,24 @@ export const updateStaffMember = createServerFn({ method: "POST" })
       .eq("user_id", data.user_id);
     if (staffError) throw new Error("Could not update staff assignment.");
 
+        // Sync department assignments
+    await supabaseAdmin
+      .from("staff_departments")
+      .delete()
+      .eq("user_id", data.user_id);
+
+    if (data.department_ids && data.department_ids.length > 0) {
+      const deptRows = data.department_ids.map((deptId) => ({
+        user_id: data.user_id,
+        department_id: deptId,
+      }));
+      const { error: deptInsertError } = await (supabaseAdmin as any)
+        .from("staff_departments")
+        .insert(deptRows);
+      if (deptInsertError) throw new Error("Could not update staff departments.");
+    }
+
+
     // Sync multi-category assignments in staff_job_categories
     await supabaseAdmin
       .from("staff_job_categories")
