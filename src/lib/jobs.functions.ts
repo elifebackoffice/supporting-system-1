@@ -197,9 +197,10 @@ export const setStaffDepartments = createServerFn({ method: "POST" })
       })
       .parse(input),
   )
-  .handler(async ({ data }) => {
+   .handler(async ({ data, context }) => {
+    await assertJobAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await (supabaseAdmin as any).from("staff_departments").delete().eq("user_id", data.user_id);
+
     if (data.department_ids.length > 0) {
       const rows = data.department_ids.map((department_id) => ({
         user_id: data.user_id,
