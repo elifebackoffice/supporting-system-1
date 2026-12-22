@@ -64,7 +64,7 @@ export type AdminJob = {
   cash_reward_amount: number | null;
   cash_reward_variable: boolean;
   points_reward: number;
-    department_id?: string | null;
+  department_id?: string | null;
   department_name?: string | null;
 
   creator: {
@@ -135,7 +135,7 @@ export const getStaffWalletTransactions = createServerFn({ method: "GET" })
 export type StaffJob = Omit<AdminJob, "applicants" | "creator"> & {
   is_claimed: boolean;
   application_id?: string;
-  claimed_at?: string | null; // <--- add this
+  claimed_at?: string | null;
   details: AdminJob["details"];
   work_status?: import("./jobs.types").StaffWorkStatus;
   remarks?: string | null;
@@ -228,7 +228,6 @@ export const getStaffAssignedDepartments = createServerFn({ method: "GET" })
     }));
   });
 
-
 export const listAdminJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminJob[]> => {
@@ -286,7 +285,11 @@ export const listAdminJobs = createServerFn({ method: "GET" })
     ];
     const allProfileIds = [...new Set([...staffIds, ...creatorIds])];
 
-    const [categoriesResult, profilesResult] = await Promise.all([
+    const departmentIds = [
+      ...new Set(jobs.map((j: any) => j.department_id).filter((id): id is string => Boolean(id))),
+    ];
+
+    const [categoriesResult, profilesResult, departmentsResult] = await Promise.all([
       categoryIds.length
         ? db.from("job_categories").select("id, name").in("id", categoryIds)
         : Promise.resolve({ data: [], error: null }),
@@ -295,6 +298,9 @@ export const listAdminJobs = createServerFn({ method: "GET" })
             .from("profiles")
             .select("user_id, full_name, mobile_number")
             .in("user_id", allProfileIds)
+        : Promise.resolve({ data: [], error: null }),
+      departmentIds.length
+        ? (supabaseAdmin as any).from("departments").select("id, name").in("id", departmentIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
@@ -315,6 +321,9 @@ export const listAdminJobs = createServerFn({ method: "GET" })
         item.user_id,
         { full_name: item.full_name, mobile_number: item.mobile_number },
       ]),
+    );
+    const departmentNameById = new Map(
+      (departmentsResult.data ?? []).map((d: any) => [d.id, d.name]),
     );
 
     return jobs.map((job) => {
@@ -350,6 +359,10 @@ export const listAdminJobs = createServerFn({ method: "GET" })
         cash_reward_amount: job.cash_reward_amount,
         cash_reward_variable: Boolean(job.cash_reward_variable),
         points_reward: job.points_reward ?? 0,
+        department_id: (job as any).department_id ?? null,
+        department_name: (job as any).department_id
+          ? departmentNameById.get((job as any).department_id) ?? "Department"
+          : null,
         creator: null,
         details: details
           ? {
@@ -424,7 +437,9 @@ export const createJob = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = adminJobsClient(supabaseAdmin);
     const [categoriesResult, panchayathResult, wardResult] = await Promise.all([
-      db.from("job_categories").select("id").in("id", data.category_ids).eq("is_active", true),
+      data.category_ids.length > 0
+        ? db.from("job_categories").select("id").in("id", data.category_ids).eq("is_active", true)
+        : Promise.resolve({ data: [], error: null }),
       data.panchayath_id
         ? db
             .from("panchayaths")
@@ -442,9 +457,10 @@ export const createJob = createServerFn({ method: "POST" })
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
     ]);
+
     if (
-      categoriesResult.error ||
-      categoriesResult.data?.length !== data.category_ids.length ||
+      (data.category_ids.length > 0 &&
+        (categoriesResult.error || categoriesResult.data?.length !== data.category_ids.length)) ||
       (data.panchayath_id && (panchayathResult.error || !panchayathResult.data)) ||
       (data.ward_id &&
         (!data.panchayath_id ||
@@ -455,7 +471,7 @@ export const createJob = createServerFn({ method: "POST" })
       throw new Error("Choose active categories and a ward in the selected panchayath.");
     }
 
-    const { data: job, error: jobError } = await db
+    const { data: job, error: jobError } = await (db as any)
       .from("jobs")
       .insert({
         title: data.title,
@@ -464,6 +480,7 @@ export const createJob = createServerFn({ method: "POST" })
         end_date: data.end_date,
         panchayath_id: data.panchayath_id ?? null,
         ward_id: data.ward_id ?? null,
+        department_id: data.department_id ?? null,
         available_slots: data.available_slots,
         created_by: context.userId,
         cash_reward_amount: data.cash_reward_amount ?? null,
@@ -484,13 +501,20 @@ export const createJob = createServerFn({ method: "POST" })
       contact_person_name: primaryContact.name,
       contact_phone_number: primaryContact.phone,
     });
-    const { error: assignmentsError } = await db
-      .from("job_category_mappings")
-      .insert(data.category_ids.map((category_id) => ({ job_id: job.id, category_id })));
-    if (detailsError || assignmentsError) {
+
+    if (data.category_ids.length > 0) {
+      const { error: assignmentsError } = await db
+        .from("job_category_mappings")
+        .insert(data.category_ids.map((category_id) => ({ job_id: job.id, category_id })));
+      if (detailsError || assignmentsError) {
+        await db.from("jobs").delete().eq("id", job.id);
+        throw new Error("Could not finish saving the job. Please try again.");
+      }
+    } else if (detailsError) {
       await db.from("jobs").delete().eq("id", job.id);
-      throw new Error("Could not finish saving the job. Please try again.");
+      throw new Error("Could not finish saving the job details.");
     }
+
     return { ok: true };
   });
 
@@ -521,10 +545,12 @@ export const updateJob = createServerFn({ method: "POST" })
           .from("job_category_mappings")
           .select("category_id")
           .eq("job_id", data.job_id),
-        db
-          .from("job_categories")
-          .select("id, is_active")
-          .in("id", data.category_ids),
+        data.category_ids.length > 0
+          ? db
+              .from("job_categories")
+              .select("id, is_active")
+              .in("id", data.category_ids)
+          : Promise.resolve({ data: [], error: null }),
         data.panchayath_id
           ? db
               .from("panchayaths")
@@ -547,7 +573,7 @@ export const updateJob = createServerFn({ method: "POST" })
     if (
       existingCategoriesResult.error ||
       categoriesResult.error ||
-      validCategories.length !== data.category_ids.length ||
+      (data.category_ids.length > 0 && validCategories.length !== data.category_ids.length) ||
       validCategories.some((category) => !category.is_active && !currentCategorySet.has(category.id))
     ) {
       throw new Error("Choose active job categories. Existing inactive categories can be kept or removed.");
@@ -572,7 +598,7 @@ export const updateJob = createServerFn({ method: "POST" })
       throw new Error("Choose an active ward in the selected panchayath.");
     }
 
-    const { data: updatedJob, error: updateError } = await db
+    const { data: updatedJob, error: updateError } = await (db as any)
       .from("jobs")
       .update({
         title: data.title,
@@ -581,6 +607,7 @@ export const updateJob = createServerFn({ method: "POST" })
         end_date: data.end_date,
         panchayath_id: data.panchayath_id ?? null,
         ward_id: data.ward_id ?? null,
+        department_id: data.department_id ?? null,
         available_slots: data.available_slots,
         cash_reward_amount: data.cash_reward_amount ?? null,
         cash_reward_variable: data.cash_reward_variable,
@@ -684,20 +711,16 @@ export const updateStaffJobStatus = createServerFn({ method: "POST" })
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-const { data: updated, error } = await db
-  .from("job_applications")
-  .update({
-    work_status: data.workStatus,
-    remarks: data.remarks?.trim() || null,
-    status_updated_at: new Date().toISOString(),
-  })
-  .eq("job_id", data.jobId)
-  .eq("staff_id", context.userId)
-  .select("id");
-
-
-    
-    
+    const { data: updated, error } = await db
+      .from("job_applications")
+      .update({
+        work_status: data.workStatus,
+        remarks: data.remarks?.trim() || null,
+        status_updated_at: new Date().toISOString(),
+      })
+      .eq("job_id", data.jobId)
+      .eq("staff_id", context.userId)
+      .select("id");
 
     if (error) {
       throw new Error(`Failed to update job status: ${error.message}`);
@@ -712,15 +735,13 @@ const { data: updated, error } = await db
     return { success: true };
   });
 
-   
-
 export const listStaffJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<StaffJob[]> => {
     const db = asJobsClient(context.supabase);
     await assertActiveStaff(db, context.userId);
 
-   const { data: applications, error: applicationsError } = await db
+    const { data: applications, error: applicationsError } = await db
       .from("job_applications")
       .select(
         "id, job_id, created_at, work_status, remarks, status_updated_at, reward_approved_at, approved_cash_amount, approved_points_amount",
@@ -728,11 +749,17 @@ export const listStaffJobs = createServerFn({ method: "GET" })
       .eq("staff_id", context.userId)
       .eq("status", "applied");
 
-
     if (applicationsError) throw new Error("Could not load your claimed jobs.");
 
     const appMap = new Map((applications ?? []).map((app) => [app.job_id, app]));
     const claimedIds = [...appMap.keys()];
+
+    // Fetch the staff member's assigned departments
+    const { data: myStaffDepts } = await (db as any)
+      .from("staff_departments")
+      .select("department_id")
+      .eq("user_id", context.userId);
+    const myDeptIds = new Set((myStaffDepts ?? []).map((r: any) => r.department_id));
 
     const [openJobsResult, claimedJobsResult] = await Promise.all([
       db.from("jobs").select("*").eq("status", "open").order("start_date"),
@@ -745,8 +772,14 @@ export const listStaffJobs = createServerFn({ method: "GET" })
       throw new Error("Could not load jobs.");
     }
 
+    // Department staff see jobs assigned to their department; regular jobs are visible to all staff
+    const eligibleOpenJobs = (openJobsResult.data ?? []).filter((job: any) => {
+      if (!job.department_id) return true;
+      return myDeptIds.has(job.department_id);
+    });
+
     const jobMap = new Map<string, (typeof openJobsResult.data)[number]>();
-    for (const job of openJobsResult.data ?? []) jobMap.set(job.id, job);
+    for (const job of eligibleOpenJobs) jobMap.set(job.id, job);
     for (const job of claimedJobsResult.data ?? []) jobMap.set(job.id, job);
 
     const jobs = [...jobMap.values()];
@@ -785,13 +818,26 @@ export const listStaffJobs = createServerFn({ method: "GET" })
     const categoryIds = [
       ...new Set((assignmentsResult.data ?? []).map((assignment) => assignment.category_id)),
     ];
-    const categoriesResult = categoryIds.length
-      ? await db.from("job_categories").select("id, name").in("id", categoryIds)
-      : { data: [], error: null };
+    const departmentIds = [
+      ...new Set(jobs.map((j: any) => j.department_id).filter((id): id is string => Boolean(id))),
+    ];
+
+    const [categoriesResult, departmentsResult] = await Promise.all([
+      categoryIds.length
+        ? db.from("job_categories").select("id, name").in("id", categoryIds)
+        : Promise.resolve({ data: [], error: null }),
+      departmentIds.length
+        ? (db as any).from("departments").select("id, name").in("id", departmentIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
     if (categoriesResult.error) throw new Error("Could not load job categories.");
 
     const categoryNameById = new Map(
       (categoriesResult.data ?? []).map((item) => [item.id, item.name]),
+    );
+    const departmentNameById = new Map(
+      (departmentsResult.data ?? []).map((d: any) => [d.id, d.name]),
     );
     const detailsByJob = new Map((detailsResult.data ?? []).map((item) => [item.job_id, item]));
     const panchayathById = new Map(
@@ -833,6 +879,10 @@ export const listStaffJobs = createServerFn({ method: "GET" })
         cash_reward_amount: job.cash_reward_amount,
         cash_reward_variable: Boolean(job.cash_reward_variable),
         points_reward: job.points_reward ?? 0,
+        department_id: (job as any).department_id ?? null,
+        department_name: (job as any).department_id
+          ? departmentNameById.get((job as any).department_id) ?? "Department"
+          : null,
         details: details
           ? {
               job_explanation: details.job_explanation,
@@ -846,8 +896,8 @@ export const listStaffJobs = createServerFn({ method: "GET" })
             }
           : null,
         is_claimed: !!app,
-             ...(app ? { application_id: app.id } : {}),
-        claimed_at: app?.created_at ?? null, // ✅ Place here inside the object
+        ...(app ? { application_id: app.id } : {}),
+        claimed_at: app?.created_at ?? null,
         work_status: (app?.work_status as any) ?? "assigned",
         remarks: app?.remarks ?? null,
         status_updated_at: app?.status_updated_at ?? null,
@@ -859,7 +909,6 @@ export const listStaffJobs = createServerFn({ method: "GET" })
   });
 
 export const claimJob = createServerFn({ method: "POST" })
-
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => claimJobSchema.parse(input))
   .handler(async ({ data, context }) => {
@@ -876,6 +925,7 @@ export const claimJob = createServerFn({ method: "POST" })
 
     return { status: result };
   });
+
 export const revokeStaffJobClaim = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
@@ -898,7 +948,7 @@ export const revokeStaffJobClaim = createServerFn({ method: "POST" })
       throw new Error("Claim record not found or already revoked.");
     }
 
-       if (app.reward_approved_at) {
+    if (app.reward_approved_at) {
       throw new Error("Cannot revoke a job whose reward has already been credited.");
     }
 
