@@ -410,6 +410,19 @@ function ClaimedJobCard({
         </CardDescription>
       </CardHeader>
 
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+            {job.department_name && (
+              <Badge variant="outline" className="border-blue-500/40 text-blue-700 dark:text-blue-400 bg-blue-500/10 text-[10px] gap-1 px-1.5 py-0">
+                <Building2 className="size-2.5" />
+                {job.department_name}
+              </Badge>
+            )}
+          </div>
+          {isCompleted ? (
+
+      
       <CardContent className="space-y-3 pb-3 text-xs">
         {/* Highlighted Start and End Dates with Blue Theme */}
         <div className="flex items-center justify-between rounded-lg border border-blue-500/25 bg-blue-500/10 px-2.5 py-1.5 text-xs font-medium dark:bg-blue-950/30 dark:border-blue-400/30">
