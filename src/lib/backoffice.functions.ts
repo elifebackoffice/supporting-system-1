@@ -1091,13 +1091,7 @@ export const createStaffAccount = createServerFn({ method: "POST" })
       throw new Error(message);
     }
 
-    if (data.department_ids && data.department_ids.length > 0) {
-      const deptRows = data.department_ids.map((deptId) => ({
-        user_id: userId,
-        department_id: deptId,
-      }));
-      await (supabaseAdmin as any).from("staff_departments").insert(deptRows);
-    }
+   
 
     
     const userId = created.user.id;
@@ -1128,7 +1122,13 @@ export const createStaffAccount = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
-
+ if (data.department_ids && data.department_ids.length > 0) {
+      const deptRows = data.department_ids.map((deptId) => ({
+        user_id: userId,
+        department_id: deptId,
+      }));
+      await (supabaseAdmin as any).from("staff_departments").insert(deptRows);
+    }
 export const updateStaffStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => staffStatusSchema.parse(input))
