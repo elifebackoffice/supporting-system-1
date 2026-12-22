@@ -1121,12 +1121,17 @@ export const createStaffAccount = createServerFn({ method: "POST" })
       );
     }
 
-    if (data.department_ids && data.department_ids.length > 0) {
+       if (data.department_ids && data.department_ids.length > 0) {
       const deptRows = data.department_ids.map((deptId) => ({
         user_id: userId,
         department_id: deptId,
       }));
-      await (supabaseAdmin as any).from("staff_departments").insert(deptRows);
+      const { error: deptError } = await (supabaseAdmin as any)
+        .from("staff_departments")
+        .insert(deptRows);
+      if (deptError) {
+        throw new Error("Staff account created, but assigned departments could not be saved.");
+      }
     }
 
     return { ok: true };
@@ -1331,14 +1336,16 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
       skillsByUserId.set(skill.user_id, skills);
     }
 
-    return members.map((member) => {
+       return members.map((member) => {
       const profile = profileById.get(member.user_id);
       return {
         ...member,
         approval_status: member.approval_status ?? "approved",
         skills: skillsByUserId.get(member.user_id) ?? [],
         selected_categories: categoriesByUserId.get(member.user_id) ?? [],
+        selected_departments: deptsByUserId.get(member.user_id) ?? [],
         full_name: profile?.full_name ?? "Unnamed staff member",
+
         mobile_number: profile?.mobile_number ?? "",
         date_of_birth: profile?.date_of_birth ?? null,
         performance: normalizeStaffPerformance(
