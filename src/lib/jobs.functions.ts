@@ -145,6 +145,90 @@ export type StaffJob = Omit<AdminJob, "applicants" | "creator"> & {
   approved_points_amount?: number | null;
 };
 
+export const listDepartments = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await (supabaseAdmin as any)
+    .from("departments")
+    .select("id, name, description")
+    .order("name");
+
+  if (error) throw new Error(error.message || "Failed to load departments.");
+
+  return (data || []).map((dept: { id: string; name: string; description: string | null }) => ({
+    id: dept.id,
+    name: dept.name,
+    label: dept.description ? `${dept.name} (${dept.description})` : dept.name,
+  }));
+});
+
+export const createDepartment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        name: z.string().trim().min(2, "Department name must be at least 2 characters.").max(100),
+        description: z.string().trim().max(300).optional().nullable(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: dept, error } = await (supabaseAdmin as any)
+      .from("departments")
+      .insert({
+        name: data.name,
+        description: data.description || null,
+        created_by: context.userId,
+      })
+      .select("id, name")
+      .single();
+
+    if (error) throw new Error(error.message || "Could not create department.");
+    return dept;
+  });
+
+export const setStaffDepartments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        user_id: z.string().uuid(),
+        department_ids: z.array(z.string().uuid()),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await (supabaseAdmin as any).from("staff_departments").delete().eq("user_id", data.user_id);
+    if (data.department_ids.length > 0) {
+      const rows = data.department_ids.map((department_id) => ({
+        user_id: data.user_id,
+        department_id,
+      }));
+      const { error } = await (supabaseAdmin as any).from("staff_departments").insert(rows);
+      if (error) throw new Error(error.message || "Could not assign staff to departments.");
+    }
+    return { ok: true };
+  });
+
+export const getStaffAssignedDepartments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ user_id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await (supabaseAdmin as any)
+      .from("staff_departments")
+      .select("department_id, departments:department_id (id, name)")
+      .eq("user_id", data.user_id);
+
+    if (error) throw new Error("Could not load staff departments.");
+    return (rows || []).map((r: any) => ({
+      id: r.department_id,
+      name: r.departments?.name ?? "Department",
+    }));
+  });
+
+
 export const listAdminJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminJob[]> => {
