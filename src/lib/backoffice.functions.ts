@@ -1091,6 +1091,15 @@ export const createStaffAccount = createServerFn({ method: "POST" })
       throw new Error(message);
     }
 
+    if (data.department_ids && data.department_ids.length > 0) {
+      const deptRows = data.department_ids.map((deptId) => ({
+        user_id: userId,
+        department_id: deptId,
+      }));
+      await (supabaseAdmin as any).from("staff_departments").insert(deptRows);
+    }
+
+    
     const userId = created.user.id;
     const { error: profileError } = await supabaseAdmin
       .from("profiles")
