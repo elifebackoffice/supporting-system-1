@@ -180,6 +180,23 @@ function StaffJobCard({
         </CardDescription>
       </CardHeader>
 
+
+             <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+            {job.department_name && (
+              <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 text-[10px] gap-1 px-1.5 py-0">
+                <Building2 className="size-2.5" />
+                {job.department_name}
+              </Badge>
+            )}
+          </div>
+          <Badge variant={remainingSlots > 0 ? "secondary" : "destructive"} className="shrink-0 text-xs font-semibold">
+            {remainingSlots > 0 ? `${remainingSlots} slot${remainingSlots > 1 ? "s" : ""} left` : "Filled"}
+          </Badge>
+        </div>
+ 
+
       <CardContent className="space-y-3 pb-3 text-xs">
         {/* Highlighted Start and End Dates with Emerald/Green Theme */}
         <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium dark:bg-emerald-950/30 dark:border-emerald-500/30">
