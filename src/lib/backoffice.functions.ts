@@ -1114,22 +1114,26 @@ export const createStaffAccount = createServerFn({ method: "POST" })
       created_by: context.userId,
     });
 
-    if (profileError || roleError || membershipError) {
+        if (profileError || roleError || membershipError) {
       await supabaseAdmin.auth.admin.deleteUser(userId);
       throw new Error(
         "Could not finish staff setup. Please check the selected ward and try again.",
       );
     }
-    return { ok: true };
-  });
- if (data.department_ids && data.department_ids.length > 0) {
+
+    if (data.department_ids && data.department_ids.length > 0) {
       const deptRows = data.department_ids.map((deptId) => ({
         user_id: userId,
         department_id: deptId,
       }));
       await (supabaseAdmin as any).from("staff_departments").insert(deptRows);
     }
+
+    return { ok: true };
+  });
+
 export const updateStaffStatus = createServerFn({ method: "POST" })
+
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => staffStatusSchema.parse(input))
   .handler(async ({ data, context }) => {
