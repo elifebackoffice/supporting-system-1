@@ -62,7 +62,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { categoriesQueryOptions, locationsQueryOptions } from "@/lib/admin-data";
 import { adminJobsQueryOptions } from "@/lib/admin-queries";
-import { approveStaffReward, createJob, updateJob, updateJobStatus } from "@/lib/jobs.functions";
+import {
+  approveStaffReward,
+  createDepartment,
+  createJob,
+  listDepartments,
+  updateJob,
+  updateJobStatus,
+} from "@/lib/jobs.functions";
+
 import {
   formatDuration,
   formatTimestampUtc,
