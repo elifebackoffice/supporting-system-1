@@ -165,10 +165,11 @@ function StaffJobCard({
   onClaim: (id: string) => void;
   isClaiming: boolean;
 }) {
-  const remainingSlots = Math.max(0, job.available_slots - job.current_applied_count);
+   const remainingSlots = Math.max(0, job.available_slots - job.current_applied_count);
 
-    return (
-          <CardHeader className="pb-2.5 bg-gradient-to-r from-emerald-500/10 via-muted/20 to-transparent border-b border-border/40">
+  return (
+    <Card className="flex flex-col justify-between border-2 border-emerald-500/30 bg-gradient-to-b from-card via-card to-emerald-500/10 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-emerald-500/50 rounded-xl overflow-hidden dark:from-card dark:to-emerald-950/20 dark:border-emerald-500/30">
+      <CardHeader className="pb-2.5 bg-gradient-to-r from-emerald-500/10 via-muted/20 to-transparent border-b border-border/40">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
             <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
@@ -395,12 +396,12 @@ function ClaimedJobCard({
 }) {
   const isCompleted = tab === "completed" || job.work_status === "completed";
 
-  return (
+    return (
     <Card
       id={`job-${job.id}`}
       className="flex flex-col justify-between border-2 border-blue-500/30 bg-gradient-to-b from-card via-card to-blue-500/10 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-blue-500/50 rounded-xl overflow-hidden dark:from-card dark:to-blue-950/20 dark:border-blue-400/30"
     >
-           <CardHeader className="pb-2.5 bg-gradient-to-r from-blue-500/10 via-muted/20 to-transparent border-b border-border/40">
+      <CardHeader className="pb-2.5 bg-gradient-to-r from-blue-500/10 via-muted/20 to-transparent border-b border-border/40">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
             <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
