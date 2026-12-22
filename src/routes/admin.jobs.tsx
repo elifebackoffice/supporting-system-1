@@ -416,9 +416,19 @@ function JobCard({
                 >
                   {job.title}
                 </span>
-                <StatusBadge status={job.status} />
+                                <StatusBadge status={job.status} />
+                {job.department_name && (
+                  <Badge
+                    variant="outline"
+                    className="border-purple-500/30 bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 text-[11px] gap-1"
+                  >
+                    <Building2 className="size-3" />
+                    {job.department_name}
+                  </Badge>
+                )}
                 <RewardBadges job={job} />
                 <ScheduleBadge job={job} />
+
               </div>
 {job.applicants.some((a) => Boolean(a.remarks)) && (
   <button
