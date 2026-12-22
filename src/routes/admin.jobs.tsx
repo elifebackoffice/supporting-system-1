@@ -606,13 +606,24 @@ function JobCard({
             </div>
 
             {/* Job Categories Badges */}
+                        {/* Job Categories / Department Badges */}
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Tag className="size-3.5" />
-                <span>Assigned Job Categories</span>
+                <span>
+                  {job.department_name ? "Assigned Department" : "Assigned Job Categories"}
+                </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {job.category_names.length > 0 ? (
+                {job.department_name ? (
+                  <Badge
+                    variant="outline"
+                    className="border-purple-500/30 bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 text-xs gap-1"
+                  >
+                    <Building2 className="size-3" />
+                    {job.department_name}
+                  </Badge>
+                ) : job.category_names.length > 0 ? (
                   job.category_names.map((name, index) => (
                     <Badge
                       key={`${job.id}-${name}-${index}`}
@@ -623,12 +634,11 @@ function JobCard({
                     </Badge>
                   ))
                 ) : (
-                  <span className="text-xs text-muted-foreground italic">
-                    No categories tagged
-                  </span>
+                  <span className="text-xs text-muted-foreground">No category tags assigned</span>
                 )}
               </div>
             </div>
+
 
                        {/* Claimed Staff & Work Remarks */}
             <div className="space-y-2">
