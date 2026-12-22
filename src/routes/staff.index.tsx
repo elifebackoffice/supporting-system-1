@@ -53,6 +53,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   Briefcase,
+    Building2,
   MapPin,
   Calendar,
   Phone,
@@ -167,10 +168,17 @@ function StaffJobCard({
   const remainingSlots = Math.max(0, job.available_slots - job.current_applied_count);
 
     return (
-    <Card className="flex flex-col justify-between border-2 border-emerald-500/30 bg-gradient-to-b from-card via-card to-emerald-500/10 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-emerald-500/50 rounded-xl overflow-hidden dark:from-card dark:to-emerald-950/20 dark:border-emerald-500/30">
-      <CardHeader className="pb-2.5 bg-gradient-to-r from-emerald-500/10 via-muted/20 to-transparent border-b border-border/40">
+          <CardHeader className="pb-2.5 bg-gradient-to-r from-emerald-500/10 via-muted/20 to-transparent border-b border-border/40">
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+          <div className="space-y-1">
+            <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+            {job.department_name && (
+              <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 text-[10px] gap-1 px-1.5 py-0">
+                <Building2 className="size-2.5" />
+                {job.department_name}
+              </Badge>
+            )}
+          </div>
           <Badge variant={remainingSlots > 0 ? "secondary" : "destructive"} className="shrink-0 text-xs font-semibold">
             {remainingSlots > 0 ? `${remainingSlots} slot${remainingSlots > 1 ? "s" : ""} left` : "Filled"}
           </Badge>
@@ -392,9 +400,17 @@ function ClaimedJobCard({
       id={`job-${job.id}`}
       className="flex flex-col justify-between border-2 border-blue-500/30 bg-gradient-to-b from-card via-card to-blue-500/10 shadow-sm transition-all duration-200 hover:shadow-lg hover:border-blue-500/50 rounded-xl overflow-hidden dark:from-card dark:to-blue-950/20 dark:border-blue-400/30"
     >
-      <CardHeader className="pb-2.5 bg-gradient-to-r from-blue-500/10 via-muted/20 to-transparent border-b border-border/40">
+           <CardHeader className="pb-2.5 bg-gradient-to-r from-blue-500/10 via-muted/20 to-transparent border-b border-border/40">
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+          <div className="space-y-1">
+            <CardTitle className="text-base font-bold leading-snug">{job.title}</CardTitle>
+            {job.department_name && (
+              <Badge variant="outline" className="border-blue-500/40 text-blue-700 dark:text-blue-400 bg-blue-500/10 text-[10px] gap-1 px-1.5 py-0">
+                <Building2 className="size-2.5" />
+                {job.department_name}
+              </Badge>
+            )}
+          </div>
           {isCompleted ? (
             <Badge variant="outline" className="border-emerald-600 bg-emerald-100 text-emerald-800 text-xs font-bold dark:bg-emerald-950/60 dark:text-emerald-300">
               <Check className="mr-1 h-3.5 w-3.5" /> Completed
@@ -409,6 +425,7 @@ function ClaimedJobCard({
           {job.short_description}
         </CardDescription>
       </CardHeader>
+
 
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
