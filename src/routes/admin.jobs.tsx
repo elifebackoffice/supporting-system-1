@@ -1196,6 +1196,7 @@ function JobEditDialog({
   activeCategories,
   activePanchayaths,
   locations,
+  departments,
   onSuccess,
 }: {
   job: AdminJob | null;
@@ -1203,6 +1204,7 @@ function JobEditDialog({
   activeCategories: Array<{ id: string; name: string }>;
   activePanchayaths: Array<{ id: string; name: string; district: string; ward_count: number | null }>;
   locations: { panchayaths: Array<{ id: string; name: string; ward_count: number | null }> };
+  departments: Array<{ id: string; name: string }>;
   onSuccess: () => Promise<void>;
 }) {
   const saveJobEdit = useServerFn(updateJob);
@@ -1212,6 +1214,10 @@ function JobEditDialog({
   const [panchayathWards, setPanchayathWards] = useState<Array<{ id: string; ward_number: number }>>([]);
   const [loadingWards, setLoadingWards] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  // Department target state
+  const [jobTargetType, setJobTargetType] = useState<"category" | "department">("category");
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>("");
 
   const [enableCash, setEnableCash] = useState(false);
   const [cashVariable, setCashVariable] = useState(false);
@@ -1225,7 +1231,16 @@ function JobEditDialog({
   useEffect(() => {
     if (!job) return;
 
-    setSelectedCategories(job.category_ids ?? []);
+    if (job.department_id) {
+      setJobTargetType("department");
+      setSelectedDepartmentId(job.department_id);
+      setSelectedCategories([]);
+    } else {
+      setJobTargetType("category");
+      setSelectedDepartmentId("");
+      setSelectedCategories(job.category_ids ?? []);
+    }
+
     setSelectedPanchayath(job.panchayath_id ?? "all");
     setSelectedWard(job.ward_id ?? "all");
 
@@ -1251,43 +1266,15 @@ function JobEditDialog({
     setLoadingWards(true);
 
     async function loadOrGenerateWards() {
-      const pRecord = locations.panchayaths.find((p) => p.id === selectedPanchayath);
-      const expectedCount = Math.max(1, pRecord?.ward_count ?? 25);
-
       const { data, error } = await supabase
         .from("wards")
         .select("id, ward_number")
         .eq("panchayath_id", selectedPanchayath)
-        .eq("is_active", true)
         .order("ward_number");
 
       if (!isMounted) return;
-
-      if (!error && (!data || data.length === 0)) {
-        const numbers = createWardNumbers(expectedCount);
-        const newWards = numbers.map((num) => ({
-          panchayath_id: selectedPanchayath,
-          ward_number: num,
-          ward_name: `Ward ${num}`,
-          is_active: true,
-        }));
-
-        const { data: insertedWards, error: insertError } = await supabase
-          .from("wards")
-          .insert(newWards)
-          .select("id, ward_number")
-          .order("ward_number");
-
-        if (!isMounted) return;
-        setLoadingWards(false);
-
-        if (!insertError && insertedWards && insertedWards.length > 0) {
-          setPanchayathWards(insertedWards);
-          return;
-        }
-      }
-
       setLoadingWards(false);
+
       if (!error && data && data.length > 0) {
         setPanchayathWards(data);
       } else {
@@ -1327,7 +1314,8 @@ function JobEditDialog({
       short_description: String(formData.get("short_description") ?? ""),
       job_explanation: String(formData.get("job_explanation") ?? ""),
       contacts: collectContacts(formData),
-      category_ids: selectedCategories,
+      category_ids: jobTargetType === "category" ? selectedCategories : [],
+      department_id: jobTargetType === "department" ? selectedDepartmentId : null,
       start_date: String(formData.get("start_date") ?? ""),
       end_date: String(formData.get("end_date") ?? ""),
       panchayath_id: panchayathVal,
@@ -1339,7 +1327,7 @@ function JobEditDialog({
     });
 
     if (!result.success) {
-      setErrorMessage(result.error.issues[0]?.message ?? "Check the job details and try again.");
+      setErrorMessage(result.error.issues[0]?.message ?? "Invalid form fields.");
       return;
     }
 
@@ -1348,76 +1336,52 @@ function JobEditDialog({
       await saveJobEdit({ data: result.data });
       await onSuccess();
       onClose();
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not update this job.");
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to save job edits.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Dialog open={Boolean(job)} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={Boolean(job)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       {job && (
-        <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Edit Staff Job</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Pencil className="size-5 text-primary" />
+              Edit Job Details
+            </DialogTitle>
             <DialogDescription>
-              Update details, schedule, location coverage, reward structure, or slot capacity.
+              Update operational parameters, timing, reward incentives, and slots for #{job.id.slice(0, 8)}.
             </DialogDescription>
           </DialogHeader>
 
-          {errorMessage && (
-            <div className="mt-2">
-              <InlineError message={errorMessage} />
-            </div>
-          )}
+          {errorMessage && <InlineError message={errorMessage} />}
 
-          <form onSubmit={(e) => void handleEditSubmit(e)} className="mt-4 space-y-6 text-sm">
+          <form onSubmit={handleEditSubmit} className="space-y-6 pt-2">
             <div className="grid gap-6 md:grid-cols-2">
               <FormField id="edit-job-title" label="Job title">
-                <Input
-                  id="edit-job-title"
-                  name="title"
-                  defaultValue={job.title}
-                  placeholder="e.g., Community Health Survey Worker"
-                  required
-                />
+                <Input id="edit-job-title" name="title" defaultValue={job.title} required />
               </FormField>
-              <div className="md:col-span-2">
-                <ContactFields
-                  key={job.id}
-                  idPrefix={`edit-${job.id}`}
-                  initialContacts={parseJobContacts(
-                    job.details?.contacts,
-                    job.details?.contact_person_name,
-                    job.details?.contact_phone_number,
-                  )}
-                />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField id="edit-job-start-date" label="Start date">
+                  <Input id="edit-job-start-date" name="start_date" type="date" defaultValue={job.start_date} required />
+                </FormField>
+                <FormField id="edit-job-end-date" label="End date">
+                  <Input id="edit-job-end-date" name="end_date" type="date" defaultValue={job.end_date} required />
+                </FormField>
               </div>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="grid grid-cols-2 gap-4">
-                <FormField id="edit-job-start-date" label="Start date">
-                  <Input
-                    id="edit-job-start-date"
-                    name="start_date"
-                    type="date"
-                    defaultValue={job.start_date}
-                    required
-                  />
-                </FormField>
-                <FormField id="edit-job-end-date" label="End date">
-                  <Input
-                    id="edit-job-end-date"
-                    name="end_date"
-                    type="date"
-                    defaultValue={job.end_date}
-                    required
-                  />
-                </FormField>
-              </div>
-            </div>
+            {/* Dynamic Contacts */}
+            <ContactFields idPrefix="edit-job" initialContacts={job.details?.contacts ?? []} />
 
             <FormField id="edit-job-short-desc" label="Short description (visible in job feed)">
               <Input
@@ -1440,125 +1404,166 @@ function JobEditDialog({
               />
             </FormField>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Job categories (check all that apply)</label>
-              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                {activeCategories.map((category) => {
-                  const checked = selectedCategories.includes(category.id);
-                  return (
-                    <label
-                      key={category.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-md border p-3 transition-colors hover:bg-muted/50"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={(isSelected) => {
-                          setSelectedCategories((prev) =>
-                            isSelected ? [...prev, category.id] : prev.filter((id) => id !== category.id),
-                          );
-                        }}
-                      />
-                      <span className="text-sm font-medium">{category.name}</span>
-                    </label>
-                  );
-                })}
+            {/* Target Assignment Selector: Category vs Department */}
+            <div className="space-y-3 rounded-lg border p-4 bg-muted/20">
+              <label className="text-sm font-medium block">Job Target Assignment</label>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer text-sm font-medium">
+                  <input
+                    type="radio"
+                    name="edit_job_target_type"
+                    value="category"
+                    checked={jobTargetType === "category"}
+                    onChange={() => {
+                      setJobTargetType("category");
+                      setSelectedDepartmentId("");
+                    }}
+                    className="accent-primary"
+                  />
+                  Standard Job (by Category)
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-sm font-medium">
+                  <input
+                    type="radio"
+                    name="edit_job_target_type"
+                    value="department"
+                    checked={jobTargetType === "department"}
+                    onChange={() => {
+                      setJobTargetType("department");
+                      setSelectedCategories([]);
+                    }}
+                    className="accent-primary"
+                  />
+                  Department Job
+                </label>
               </div>
+
+              {jobTargetType === "category" ? (
+                <div className="space-y-2 pt-1">
+                  <label className="text-xs text-muted-foreground">Select one or more job categories:</label>
+                  <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                    {activeCategories.map((category) => {
+                      const checked = selectedCategories.includes(category.id);
+                      return (
+                        <label
+                          key={category.id}
+                          className="flex cursor-pointer items-center gap-2 rounded-md border p-2.5 transition-colors hover:bg-muted/50 text-sm"
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(isSelected) => {
+                              setSelectedCategories((prev) =>
+                                isSelected ? [...prev, category.id] : prev.filter((id) => id !== category.id),
+                              );
+                            }}
+                          />
+                          <span>{category.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2 pt-1">
+                  <label className="text-xs text-muted-foreground">Select the target department:</label>
+                  <Select value={selectedDepartmentId} onValueChange={setSelectedDepartmentId}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose a department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {departments.map((dept) => (
+                        <SelectItem key={dept.id} value={dept.id}>
+                          {dept.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
 
-            <div className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-4">
-              <div className="font-semibold text-sm">Job Compensation &amp; Rewards</div>
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="edit_enable_cash"
-                    checked={enableCash}
-                    onCheckedChange={(c) => setEnableCash(!!c)}
-                  />
-                  <label htmlFor="edit_enable_cash" className="text-sm font-medium cursor-pointer">
-                    Enable Cash Payment
-                  </label>
-                </div>
-
-                {enableCash && (
-                  <div className="pl-6 space-y-3">
-                    <div className="flex items-center gap-4 text-sm">
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="edit_cash_type"
-                          checked={!cashVariable}
-                          onChange={() => setCashVariable(false)}
-                        />
-                        Direct / Fixed Payment
-                      </label>
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="edit_cash_type"
+            {/* Compensation & Rewards Configuration */}
+            <div className="rounded-lg border p-4 bg-muted/20 space-y-4">
+              <h4 className="font-semibold text-sm">Compensation &amp; Incentives</h4>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-3 rounded-md border p-3 bg-background">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="edit-enable-cash"
+                      checked={enableCash}
+                      onCheckedChange={(val) => {
+                        setEnableCash(Boolean(val));
+                        if (!val) {
+                          setCashVariable(false);
+                          setCashAmount("");
+                        }
+                      }}
+                    />
+                    <label htmlFor="edit-enable-cash" className="text-sm font-medium cursor-pointer">
+                      Enable Cash Reward (₹)
+                    </label>
+                  </div>
+                  {enableCash && (
+                    <div className="space-y-2 pl-6 pt-1">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id="edit-cash-var"
                           checked={cashVariable}
-                          onChange={() => setCashVariable(true)}
+                          onCheckedChange={(val) => {
+                            setCashVariable(Boolean(val));
+                            if (val) setCashAmount("");
+                          }}
                         />
-                        Continuous Monitoring (Performance Variable)
-                      </label>
-                    </div>
-
-                    {!cashVariable ? (
-                      <div>
-                        <label className="text-xs text-muted-foreground block mb-1">
-                          Fixed Cash Amount (₹)
+                        <label htmlFor="edit-cash-var" className="text-xs text-muted-foreground cursor-pointer">
+                          Performance-evaluated (Admin sets amount on completion)
                         </label>
+                      </div>
+                      {!cashVariable && (
                         <Input
                           type="number"
-                          min="1"
-                          step="0.01"
-                          placeholder="e.g. 500.00"
+                          placeholder="Fixed amount (e.g. 500)"
                           value={cashAmount}
                           onChange={(e) => setCashAmount(e.target.value)}
+                          min={1}
                           required={enableCash && !cashVariable}
                         />
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground bg-muted/50 p-2.5 rounded border border-border/50">
-                        Payment amount will be evaluated and approved by an admin after work is marked completed.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-3 pt-3 border-t border-border/40">
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="edit_enable_points"
-                    checked={enablePoints}
-                    onCheckedChange={(c) => setEnablePoints(!!c)}
-                  />
-                  <label htmlFor="edit_enable_points" className="text-sm font-medium cursor-pointer">
-                    Enable Reward Points
-                  </label>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {enablePoints && (
-                  <div className="pl-6">
-                    <label className="text-xs text-muted-foreground block mb-1">
-                      Points Awarded
-                    </label>
-                    <Input
-                      type="number"
-                      min="1"
-                      step="1"
-                      placeholder="e.g. 50"
-                      value={pointsAmount}
-                      onChange={(e) => setPointsAmount(e.target.value)}
-                      required={enablePoints}
+                <div className="space-y-3 rounded-md border p-3 bg-background">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="edit-enable-pts"
+                      checked={enablePoints}
+                      onCheckedChange={(val) => {
+                        setEnablePoints(Boolean(val));
+                        if (!val) setPointsAmount("");
+                      }}
                     />
+                    <label htmlFor="edit-enable-pts" className="text-sm font-medium cursor-pointer">
+                      Enable Performance Points
+                    </label>
                   </div>
-                )}
+                  {enablePoints && (
+                    <div className="pl-6 pt-1">
+                      <Input
+                        type="number"
+                        placeholder="Points awarded (e.g. 100)"
+                        value={pointsAmount}
+                        onChange={(e) => setPointsAmount(e.target.value)}
+                        min={1}
+                        required={enablePoints}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2">
+            {/* Geographical Coverage & Slots */}
+            <div className="grid gap-6 md:grid-cols-3">
               <FormField id="edit-job-panchayath" label="Panchayath coverage">
                 <Select value={selectedPanchayath} onValueChange={setSelectedPanchayath}>
                   <SelectTrigger id="edit-job-panchayath">
@@ -1567,7 +1572,9 @@ function JobEditDialog({
                   <SelectContent>
                     <SelectItem value="all">🌐 All Panchayaths (Global)</SelectItem>
                     {activePanchayaths.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.name} ({p.district})</SelectItem>
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name} ({p.district})
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -1593,15 +1600,15 @@ function JobEditDialog({
                   <SelectContent>
                     <SelectItem value="all">📍 All Wards (Entire Selected Panchayath)</SelectItem>
                     {panchayathWards.map((w) => (
-                      <SelectItem key={w.id} value={w.id}>Ward {w.ward_number}</SelectItem>
+                      <SelectItem key={w.id} value={w.id}>
+                        Ward {w.ward_number}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </FormField>
-            </div>
 
-            <div className="max-w-xs">
-              <FormField id="edit-job-slots" label="Available slots count">
+              <FormField id="edit-job-slots" label="Available slots">
                 <Input
                   id="edit-job-slots"
                   name="available_slots"
@@ -1610,10 +1617,6 @@ function JobEditDialog({
                   defaultValue={job.available_slots}
                   required
                 />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Current claimed count: <strong>{job.current_applied_count}</strong>. Minimum allowed:{" "}
-                  {Math.max(1, job.current_applied_count)}.
-                </p>
               </FormField>
             </div>
 
@@ -1621,8 +1624,13 @@ function JobEditDialog({
               <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy || selectedCategories.length === 0}>
-                {busy ? "Saving updates…" : "Save Job Updates"}
+              <Button
+                type="submit"
+                disabled={
+                  busy || (jobTargetType === "category" ? selectedCategories.length === 0 : !selectedDepartmentId)
+                }
+              >
+                {busy ? "Saving Changes…" : "Save Changes"}
               </Button>
             </div>
           </form>
