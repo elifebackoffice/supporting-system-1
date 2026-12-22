@@ -42,6 +42,39 @@ export type Database = {
         }
         Relationships: []
       }
+      departments: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       job_applications: {
         Row: {
           approved_cash_amount: number | null
@@ -215,6 +248,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           current_applied_count: number
+          department_id: string | null
           end_date: string
           id: string
           panchayath_id: string | null
@@ -236,6 +270,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           current_applied_count?: number
+          department_id?: string | null
           end_date: string
           id?: string
           panchayath_id?: string | null
@@ -256,6 +291,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           current_applied_count?: number
+          department_id?: string | null
           end_date?: string
           id?: string
           panchayath_id?: string | null
@@ -269,6 +305,13 @@ export type Database = {
           ward_number?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "jobs_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "jobs_panchayath_id_fkey"
             columns: ["panchayath_id"]
@@ -349,6 +392,40 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      staff_departments: {
+        Row: {
+          created_at: string
+          department_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          department_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_departments_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_departments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       staff_job_categories: {
         Row: {
@@ -474,6 +551,82 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "wards"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_notification_reads: {
+        Row: {
+          notification_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          notification_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          notification_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_notification_reads_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "staff_notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_notification_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      staff_notifications: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          message: string
+          priority: string
+          target_id: string | null
+          target_type: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message: string
+          priority?: string
+          target_id?: string | null
+          target_type: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message?: string
+          priority?: string
+          target_id?: string | null
+          target_type?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_notifications_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
