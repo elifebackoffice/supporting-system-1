@@ -1719,6 +1719,39 @@ export function AdminStaffPage() {
                 </FormField>
               </div>
 
+              <FormField
+                id="edit-staff-departments"
+                label="Assigned Departments (Optional)"
+                hint="Staff will see exclusive jobs created for their assigned departments."
+              >
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {departments.map((d) => {
+                    const isSelected = editDepartmentIds.includes(d.id);
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() =>
+                          setEditDepartmentIds((prev) =>
+                            prev.includes(d.id) ? prev.filter((id) => id !== d.id) : [...prev, d.id]
+                          )
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer",
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                            : "bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground"
+                        )}
+                      >
+                        <Building2 className="size-3.5" />
+                        {d.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </FormField>
+
+              
               {/* Multiple Job Categories Selector */}
               <FormField
                 id="edit-job-categories"
