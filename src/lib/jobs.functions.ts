@@ -64,6 +64,9 @@ export type AdminJob = {
   cash_reward_amount: number | null;
   cash_reward_variable: boolean;
   points_reward: number;
+    department_id?: string | null;
+  department_name?: string | null;
+
   creator: {
     full_name: string;
     mobile_number: string | null;
