@@ -1271,28 +1271,32 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
     if (!members?.length) return [];
 
     const userIds = members.map((member) => member.user_id);
-    const [
+      const [
       { data: profiles, error: profileError },
       { data: performanceRows, error: performanceError },
       { data: staffCategories, error: staffCategoriesError },
       { data: allJobCategories, error: categoriesError },
       { data: staffSkills, error: staffSkillsError },
+      { data: staffDepts, error: staffDeptsError },
+      { data: allDepts, error: allDeptsError },
     ] = await Promise.all([
-      context.supabase
-        .from("profiles")
-        .select("user_id, full_name, mobile_number, date_of_birth")
-        .in("user_id", userIds),
+      context.supabase.from("profiles").select("user_id, full_name, mobile_number, date_of_birth").in("user_id", userIds),
       context.supabase.rpc("get_staff_performance", { _staff_ids: userIds }),
-      context.supabase
-        .from("staff_job_categories")
-        .select("user_id, category_id")
-        .in("user_id", userIds),
+      context.supabase.from("staff_job_categories").select("user_id, category_id").in("user_id", userIds),
       context.supabase.from("job_categories").select("id, name"),
-      context.supabase
-        .from("staff_skills")
-        .select("user_id, skill_name")
-        .in("user_id", userIds),
+      context.supabase.from("staff_skills").select("user_id, skill_name").in("user_id", userIds),
+      (context.supabase as any).from("staff_departments").select("user_id, department_id").in("user_id", userIds),
+      (context.supabase as any).from("departments").select("id, name"),
     ]);
+
+    const deptNameMap = new Map((allDepts ?? []).map((d: any) => [d.id, d.name]));
+    const deptsByUserId = new Map<string, Array<{ id: string; name: string }>>();
+    for (const sd of staffDepts ?? []) {
+      const list = deptsByUserId.get(sd.user_id) ?? [];
+      const dName = deptNameMap.get(sd.department_id);
+      if (dName) list.push({ id: sd.department_id, name: dName });
+      deptsByUserId.set(sd.user_id, list);
+    }
 
     if (profileError) throw new Error("Could not load staff profiles.");
     if (performanceError) throw new Error("Could not load staff performance.");
