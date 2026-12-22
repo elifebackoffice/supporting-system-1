@@ -1204,19 +1204,22 @@ export const getDashboardMetrics = createServerFn({ method: "GET" })
 
 export type StaffDirectoryMember = {
   user_id: string;
-  panchayath_id: string;
-  ward_id: string;
-  job_category_id: string;
-  is_active: boolean;
-  approval_status?: string;
-  selected_categories?: Array<{ id: string; name: string }>;
-  skills: string[];
-  rank: string | null;
   full_name: string;
   mobile_number: string;
   date_of_birth: string | null;
-  performance: StaffPerformanceSummary;
+  panchayath_id: string;
+  ward_id: string;
+  job_category_id: string;
+  selected_categories: Array<{ id: string; name: string }>;
+  selected_departments: Array<{ id: string; name: string }>;
+  skills: string[];
+  rank: string | null;
+  performance: StaffPerformanceMetrics;
+  approval_status: string;
+  is_active: boolean;
+  created_at: string;
 };
+
 
 export type StaffFullDetails = {
   user_id: string;
