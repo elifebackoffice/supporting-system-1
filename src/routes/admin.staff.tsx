@@ -486,7 +486,15 @@ export function AdminStaffPage() {
       (statusFilter === "inactive" && !member.is_active && member.approval_status !== "pending");
     return matchSearch && matchP && matchW && matchC && matchS;
   });
+  const { data: departments = [] } = useQuery({
+    queryKey: ["admin-departments"],
+    queryFn: () => listDepartments(),
+  });
 
+  const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
+  const [editDepartmentIds, setEditDepartmentIds] = useState<string[]>([]);
+
+  
   async function toggleStatus(member: StaffDirectoryMember) {
     try {
       await changeStaffStatus({
