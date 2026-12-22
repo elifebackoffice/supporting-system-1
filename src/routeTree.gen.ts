@@ -19,6 +19,7 @@ import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminLocationsRouteImport } from './routes/admin.locations'
+import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
 import { Route as AdminStaffRouteImport } from './routes/admin.staff'
 import { Route as StaffIndexRouteImport } from './routes/staff.index'
 import { Route as StaffLoginRouteImport } from './routes/staff.login'
@@ -73,6 +74,11 @@ const AdminLocationsRoute = AdminLocationsRouteImport.update({
   path: '/locations',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminStaffRoute = AdminStaffRouteImport.update({
   id: '/staff',
   path: '/staff',
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/locations': typeof AdminLocationsRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/staff/login': typeof StaffLoginRoute
   '/admin/': typeof AdminIndexRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/locations': typeof AdminLocationsRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/staff/login': typeof StaffLoginRoute
   '/admin': typeof AdminIndexRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/locations': typeof AdminLocationsRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/staff/login': typeof StaffLoginRoute
   '/admin/': typeof AdminIndexRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/jobs'
     | '/admin/locations'
+    | '/admin/notifications'
     | '/admin/staff'
     | '/staff/login'
     | '/admin/'
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/jobs'
     | '/admin/locations'
+    | '/admin/notifications'
     | '/admin/staff'
     | '/staff/login'
     | '/admin'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/jobs'
     | '/admin/locations'
+    | '/admin/notifications'
     | '/admin/staff'
     | '/staff/login'
     | '/admin/'
@@ -262,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLocationsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/staff': {
       id: '/admin/staff'
       path: '/staff'
@@ -292,6 +311,7 @@ interface AdminRouteChildren {
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminJobsRoute: typeof AdminJobsRoute
   AdminLocationsRoute: typeof AdminLocationsRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminStaffRoute: typeof AdminStaffRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -302,6 +322,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminJobsRoute: AdminJobsRoute,
   AdminLocationsRoute: AdminLocationsRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
   AdminStaffRoute: AdminStaffRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
