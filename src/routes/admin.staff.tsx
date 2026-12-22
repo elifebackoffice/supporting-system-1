@@ -528,15 +528,17 @@ export function AdminStaffPage() {
     setBusy(true);
 
     const form = new FormData(e.currentTarget);
-    const raw = {
+      const raw = {
       full_name: form.get("full_name") as string,
       mobile_number: form.get("mobile_number") as string,
       panchayath_id: selectedPanchayath,
       ward_id: selectedWard,
       job_category_id: selectedCategory || undefined,
+      department_ids: selectedDepartments,
       password: form.get("password") as string,
       date_of_birth: dob ? format(dob, "yyyy-MM-dd") : undefined,
     };
+
 
     const confirmPassword = form.get("confirm_password") as string;
     if (raw.password !== confirmPassword) {
