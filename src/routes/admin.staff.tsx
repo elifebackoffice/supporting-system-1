@@ -558,11 +558,13 @@ export function AdminStaffPage() {
       await createStaff({ data: parsed.data });
       await queryClient.invalidateQueries({ queryKey: staffDirectoryQueryOptions.queryKey });
       await queryClient.invalidateQueries({ queryKey: dashboardMetricsQueryOptions.queryKey });
-      setOpen(false);
+            setOpen(false);
       setDob(undefined);
       setSelectedPanchayath("");
       setSelectedWard("");
       setSelectedCategory("");
+      setSelectedDepartments([]);
+
     } catch (err: any) {
       setErrorMessage(err.message || "Could not register staff member.");
     } finally {
@@ -999,10 +1001,37 @@ export function AdminStaffPage() {
                               No categories assigned
                             </span>
                           )}
+                                             </div>
+                      </div>
+
+                      {/* Departments section */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                          <Building2 className="size-3.5" />
+                          <span>Assigned Departments</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {member.selected_departments && member.selected_departments.length > 0 ? (
+                            member.selected_departments.map((dept) => (
+                              <Badge
+                                key={dept.id}
+                                variant="outline"
+                                className="text-xs px-2 py-0.5 gap-1"
+                              >
+                                <Building2 className="size-3" />
+                                {dept.name}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="text-xs text-muted-foreground italic">
+                              No departments assigned
+                            </span>
+                          )}
                         </div>
                       </div>
 
                       {/* Staff Metadata Grid */}
+
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg border bg-background/50 text-xs">
                         <div>
                           <span className="text-muted-foreground block mb-0.5">Assigned Location</span>
