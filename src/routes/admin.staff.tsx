@@ -1754,7 +1754,8 @@ export function AdminStaffPage() {
                 hint="Staff will see exclusive jobs created for their assigned departments."
               >
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {departments.map((d) => {
+                                    {departments.map((d: { id: string; name: string }) => {
+
                     const isSelected = editDepartmentIds.includes(d.id);
                     return (
                       <button
