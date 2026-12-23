@@ -1649,178 +1649,195 @@ export function AdminStaffPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Staff Dialog */}
+          {/* Edit Staff Dialog */}
       <Dialog open={!!editingMember} onOpenChange={(open) => !open && setEditingMember(null)}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleSaveEdit}>
-            <DialogHeader>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <form onSubmit={handleSaveEdit} className="flex min-h-0 flex-1 flex-col">
+            <DialogHeader className="shrink-0 border-b px-6 py-4">
               <DialogTitle>Edit Staff Member</DialogTitle>
               <DialogDescription>
                 Update staff profile, location assignment, and job categories.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
-              <FormField id="edit-full-name" label="Full Name">
-                <Input
-                  id="edit-full-name"
-                  value={editFullName}
-                  onChange={(e) => setEditFullName(e.target.value)}
-                  placeholder="e.g. Rahul Kumar"
-                  required
-                />
-              </FormField>
 
-              <FormField id="edit-mobile" label="Mobile Number">
-                <Input
-                  id="edit-mobile"
-                  value={`+91 ${editMobile}`}
-                  disabled
-                  className="bg-muted text-muted-foreground cursor-not-allowed"
-                />
-              </FormField>
-
-              <FormField id="edit-dob" label="Date of Birth">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !editDob && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarDays className="mr-2 size-4" />
-                      {editDob ? format(editDob, "PPP") : "Select date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={editDob}
-                      onSelect={setEditDob}
-                      captionLayout="dropdown"
-                      fromYear={1950}
-                      toYear={new Date().getFullYear()}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4">
+              {/* Basic Details */}
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField id="edit-full-name" label="Full Name">
+                    <Input
+                      id="edit-full-name"
+                      value={editFullName}
+                      onChange={(e) => setEditFullName(e.target.value)}
+                      placeholder="e.g. Rahul Kumar"
+                      required
                     />
-                  </PopoverContent>
-                </Popover>
-              </FormField>
+                  </FormField>
 
-              <div className="grid grid-cols-2 gap-3">
-                <FormField id="edit-panchayath" label="Panchayath">
-                  <Select
-                    value={editPanchayath}
-                    onValueChange={(val) => {
-                      setEditPanchayath(val);
-                      setEditWard("");
-                    }}
-                  >
-                    <SelectTrigger id="edit-panchayath">
-                      <SelectValue placeholder="Select" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {locations.panchayaths.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
+                  <FormField id="edit-mobile" label="Mobile Number">
+                    <Input
+                      id="edit-mobile"
+                      value={`+91 ${editMobile}`}
+                      disabled
+                      className="cursor-not-allowed bg-muted text-muted-foreground"
+                    />
+                  </FormField>
+                </div>
 
-                <FormField id="edit-ward" label="Ward">
-                  <Select
-                    value={editWard}
-                    onValueChange={setEditWard}
-                    disabled={!editPanchayath}
-                  >
-                    <SelectTrigger id="edit-ward">
-                      <SelectValue placeholder="Select" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {editAvailableWards.map((w) => (
-                        <SelectItem key={w.id} value={w.id}>
-                          Ward {w.ward_number}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <FormField id="edit-dob" label="Date of Birth">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !editDob && "text-muted-foreground",
+                        )}
+                      >
+                        <CalendarDays className="mr-2 size-4" />
+                        {editDob ? format(editDob, "PPP") : "Select date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={editDob}
+                        onSelect={setEditDob}
+                        captionLayout="dropdown"
+                        fromYear={1950}
+                        toYear={new Date().getFullYear()}
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </FormField>
               </div>
 
-              <FormField
-                id="edit-staff-departments"
-                label="Assigned Departments (Optional)"
-                hint="Staff will see exclusive jobs created for their assigned departments."
-              >
-                <div className="flex flex-wrap gap-2 pt-1">
-                                    {departments.map((d: { id: string; name: string }) => {
+              {/* Location & Assignments */}
+              <div className="space-y-4 border-t pt-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField id="edit-panchayath" label="Panchayath">
+                    <Select
+                      value={editPanchayath}
+                      onValueChange={(val) => {
+                        setEditPanchayath(val);
+                        setEditWard("");
+                      }}
+                    >
+                      <SelectTrigger id="edit-panchayath">
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {locations.panchayaths.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
 
-                    const isSelected = editDepartmentIds.includes(d.id);
-                    return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        onClick={() =>
-                          setEditDepartmentIds((prev) =>
-                            prev.includes(d.id) ? prev.filter((id) => id !== d.id) : [...prev, d.id]
-                          )
-                        }
-                        className={cn(
-                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer",
-                          isSelected
-                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                            : "bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground"
-                        )}
-                      >
-                        <Building2 className="size-3.5" />
-                        {d.name}
-                      </button>
-                    );
-                  })}
+                  <FormField id="edit-ward" label="Ward">
+                    <Select
+                      value={editWard}
+                      onValueChange={setEditWard}
+                      disabled={!editPanchayath}
+                    >
+                      <SelectTrigger id="edit-ward">
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {editAvailableWards.map((w) => (
+                          <SelectItem key={w.id} value={w.id}>
+                            Ward {w.ward_number}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
                 </div>
-              </FormField>
 
-              
-              {/* Multiple Job Categories Selector */}
-              <FormField
-                id="edit-job-categories"
-                label="Job Categories (Multiple)"
-                hint="Staff will receive jobs matching any of their selected categories."
-              >
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {categories.map((c) => {
-                    const isSelected = editCategoryIds.includes(c.id);
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => toggleEditCategory(c.id)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer",
-                          isSelected
-                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                            : "bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground"
-                        )}
-                      >
-                        {isSelected ? (
-                          <CheckCircle2 className="size-3.5" />
-                        ) : (
-                          <span className="size-3.5 rounded-full border border-muted-foreground/40 inline-block" />
-                        )}
-                        {c.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  Click categories to toggle them. Selected: {editCategoryIds.length}
-                </p>
-              </FormField>
+                <FormField
+                  id="edit-staff-departments"
+                  label="Assigned Departments (Optional)"
+                  hint="Staff will see exclusive jobs created for their assigned departments."
+                >
+                  {departments.length === 0 ? (
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      No departments created yet. Add one from the Departments page.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {departments.map((d: { id: string; name: string }) => {
+                        const isSelected = editDepartmentIds.includes(d.id);
+                        return (
+                          <button
+                            key={d.id}
+                            type="button"
+                            onClick={() =>
+                              setEditDepartmentIds((prev) =>
+                                prev.includes(d.id)
+                                  ? prev.filter((id) => id !== d.id)
+                                  : [...prev, d.id],
+                              )
+                            }
+                            className={cn(
+                              "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                              isSelected
+                                ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                                : "border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                            )}
+                          >
+                            <Building2 className="size-3.5" />
+                            {d.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </FormField>
+
+                {/* Multiple Job Categories Selector */}
+                <FormField
+                  id="edit-job-categories"
+                  label="Job Categories (Multiple)"
+                  hint="Staff will receive jobs matching any of their selected categories."
+                >
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {categories.map((c) => {
+                      const isSelected = editCategoryIds.includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => toggleEditCategory(c.id)}
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                            isSelected
+                              ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                              : "border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                          )}
+                        >
+                          {isSelected ? (
+                            <CheckCircle2 className="size-3.5" />
+                          ) : (
+                            <span className="inline-block size-3.5 rounded-full border border-muted-foreground/40" />
+                          )}
+                          {c.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    Click categories to toggle them. Selected: {editCategoryIds.length}
+                  </p>
+                </FormField>
+              </div>
 
               {editError && <InlineError message={editError} />}
             </div>
-            <DialogFooter>
+
+            <DialogFooter className="shrink-0 border-t bg-muted/20 px-6 py-3">
               <Button
                 type="button"
                 variant="outline"
@@ -1836,6 +1853,7 @@ export function AdminStaffPage() {
           </form>
         </DialogContent>
       </Dialog>
+
 
       {/* Reset Password Dialog */}
       <Dialog open={!!resetMember} onOpenChange={(open) => !open && setResetMember(null)}>
