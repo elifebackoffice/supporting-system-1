@@ -1826,7 +1826,7 @@ function AdminJobsPage() {
     }
   }
 
-  async function handleApproveReward(applicationId: string, cashAmountVal: number | null) {
+    async function handleApproveReward(applicationId: string, cashAmountVal?: number | null) {
     setErrorMessage("");
     setNotice("");
     setBusy(true);
@@ -1834,9 +1834,10 @@ function AdminJobsPage() {
       await approveReward({
         data: {
           application_id: applicationId,
-          cash_amount: cashAmountVal,
+          ...(cashAmountVal !== undefined ? { approved_cash_amount: cashAmountVal } : {}),
         },
       });
+
       await queryClient.invalidateQueries({ queryKey: adminJobsQueryOptions.queryKey });
       setNotice("Staff reward successfully approved and credited to wallet.");
     } catch (error) {
@@ -1871,34 +1872,34 @@ function AdminJobsPage() {
         <h2 id="kpi-heading" className="sr-only">
           Job performance summary
         </h2>
-        <Card className="p-4 border-l-4 border-l-primary shadow-xs">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Positions</p>
-          <p className="mt-2 text-2xl font-bold tracking-tight">{jobs.length}</p>
-          <p className="text-xs text-muted-foreground mt-1">Across all status levels</p>
-        </Card>
-        <Card className="p-4 border-l-4 border-l-emerald-500 shadow-xs">
+               <Card className="p-4 border-l-4 border-l-emerald-500 shadow-xs">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Slots Utilization</p>
           <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-            {performance.utilizationRate}%
+            {performance.slotFillRate !== null ? `${Math.round(performance.slotFillRate * 100)}%` : "—"}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            {performance.totalClaimedSlots} of {performance.totalAvailableSlots} slots filled
+            {performance.filledSlots} of {performance.totalSlots} slots filled
           </p>
         </Card>
         <Card className="p-4 border-l-4 border-l-blue-500 shadow-xs">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Active Assignments</p>
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Overdue Jobs</p>
           <p className="mt-2 text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400">
-            {performance.activeAssignments}
+            {performance.overdueJobs}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">Open, claimed, or in progress</p>
+          <p className="text-xs text-muted-foreground mt-1">{performance.riskCount} total at risk</p>
         </Card>
         <Card className="p-4 border-l-4 border-l-purple-500 shadow-xs">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Completed Work</p>
           <p className="mt-2 text-2xl font-bold tracking-tight text-purple-600 dark:text-purple-400">
             {performance.completedJobs}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">{performance.completionRate}% completion rate</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {performance.earlyCompletionRate !== null
+              ? `${Math.round(performance.earlyCompletionRate * 100)}% early completion`
+              : "No completions yet"}
+          </p>
         </Card>
+
       </section>
 
       {errorMessage && <InlineError message={errorMessage} />}
@@ -2065,7 +2066,8 @@ function AdminJobsPage() {
                         <SelectValue placeholder="Choose a department" />
                       </SelectTrigger>
                       <SelectContent>
-                        {departments.map((dept) => (
+                       {departments.map((dept: { id: string; name: string }) => (
+
                           <SelectItem key={dept.id} value={dept.id}>
                             {dept.name}
                           </SelectItem>
