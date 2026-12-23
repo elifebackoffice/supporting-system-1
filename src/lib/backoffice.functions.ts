@@ -161,7 +161,8 @@ export const updateStaffMember = createServerFn({ method: "POST" })
     const primaryCategoryId = data.job_category_id ?? data.category_ids[0];
     if (!primaryCategoryId) throw new Error("Choose at least one job category.");
 
-    c    const { error: profileError } = await supabaseAdmin
+        const { error: profileError } = await supabaseAdmin
+
       .from("profiles")
       .update({
         full_name: data.full_name,
