@@ -336,9 +336,10 @@ export const listAdminJobs = createServerFn({ method: "GET" })
         { full_name: item.full_name, mobile_number: item.mobile_number },
       ]),
     );
-    const departmentNameById = new Map(
-      (departmentsResult.data ?? []).map((d: any) => [d.id, d.name]),
+      const departmentNameById = new Map<string, string>(
+      (departmentsResult.data ?? []).map((d: { id: string; name: string }) => [d.id, d.name]),
     );
+
 
     return jobs.map((job) => {
       const ward = job.ward_id ? wardById.get(job.ward_id) : undefined;
@@ -850,9 +851,10 @@ export const listStaffJobs = createServerFn({ method: "GET" })
     const categoryNameById = new Map(
       (categoriesResult.data ?? []).map((item) => [item.id, item.name]),
     );
-    const departmentNameById = new Map(
-      (departmentsResult.data ?? []).map((d: any) => [d.id, d.name]),
+       const departmentNameById = new Map<string, string>(
+      (departmentsResult.data ?? []).map((d: { id: string; name: string }) => [d.id, d.name]),
     );
+
     const detailsByJob = new Map((detailsResult.data ?? []).map((item) => [item.job_id, item]));
     const panchayathById = new Map(
       (panchayathsResult.data ?? []).map((item) => [item.id, item.name]),
