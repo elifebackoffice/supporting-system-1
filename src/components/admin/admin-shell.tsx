@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   BriefcaseBusiness,
+    Building2,
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
@@ -36,6 +37,11 @@ const navigation = [
     label: "Job categories",
     icon: BriefcaseBusiness,
     permission: "categories:manage" as const,
+  },
+  {
+    to: "/admin/departments" as const,
+    label: "Departments",
+    icon: Building2,
   },
 
   {
