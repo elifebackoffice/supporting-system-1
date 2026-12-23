@@ -2410,7 +2410,8 @@ export function AdminStaffPage() {
                 hint="Assign to one or more departments to grant access to department-specific jobs."
               >
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {departments.map((d) => {
+                {departments.map((d: { id: string; name: string }) => {
+
                     const isSelected = selectedDepartments.includes(d.id);
                     return (
                       <button
