@@ -190,64 +190,94 @@ export const getMissedJobsAlerts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<MissedJobAlert[]> => {
     const supabase = context.supabase as any;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // 1. Get staff's claimed job IDs
-    const { data: claims } = await supabase
-      .from("job_applications")
-      .select("job_id")
-      .eq("staff_id", context.userId);
+    // 1. Get this staff member's claimed job IDs, assigned categories, and primary category
+    const [{ data: claims }, { data: staffCats }, { data: staffMember }] = await Promise.all([
+      supabase
+        .from("job_applications")
+        .select("job_id")
+        .eq("staff_id", context.userId),
+      supabase
+        .from("staff_job_categories")
+        .select("category_id")
+        .eq("user_id", context.userId),
+      supabase
+        .from("staff_members")
+        .select("job_category_id")
+        .eq("user_id", context.userId)
+        .maybeSingle(),
+    ]);
 
-    const claimedJobIds = new Set((claims ?? []).map((c: any) => c.job_id));
+    const claimedJobIds = new Set<string>((claims ?? []).map((c: any) => c.job_id));
+    const myCategoryIds = new Set<string>((staffCats ?? []).map((c: any) => c.category_id));
 
-    // 2. Get staff member's category IDs
-    const { data: staffCats } = await supabase
-      .from("staff_job_categories")
-      .select("category_id")
-      .eq("user_id", context.userId);
+    if (staffMember?.job_category_id) {
+      myCategoryIds.add(staffMember.job_category_id);
+    }
 
-    const myCategoryIds = (staffCats ?? []).map((c: any) => c.category_id);
+    if (myCategoryIds.size === 0) return [];
 
-    // 3. Query jobs that closed or filled all slots in the last 14 days
+    // 2. Read non-private summary columns for recent jobs (bypasses RLS that hides unclaimed closed jobs)
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { data: closedOrFilledJobs, error } = await supabase
+    const { data: recentJobs, error: jobsError } = await supabaseAdmin
       .from("jobs")
-      .select("id, title, description, status, remaining_slots, reward_cash, reward_points, updated_at, panchayath_id, ward_id")
+      .select(
+        "id, title, short_description, status, available_slots, current_applied_count, cash_reward_amount, points_reward, completed_at, updated_at, department_id, ward_number",
+      )
       .gte("updated_at", fourteenDaysAgo)
-      .or("status.neq.open,remaining_slots.lte.0")
       .order("updated_at", { ascending: false })
-      .limit(25);
+      .limit(50);
 
-    if (error || !closedOrFilledJobs) return [];
+    if (jobsError) {
+      throw new Error(`Failed to load missed jobs: ${jobsError.message}`);
+    }
 
-    // Filter out jobs already claimed by this user
-    const unclaimed = closedOrFilledJobs.filter((job: any) => !claimedJobIds.has(job.id));
-    if (!unclaimed.length) return [];
+    // 3. Keep only unclaimed category jobs that are closed or have no slots left
+    const candidateJobs = (recentJobs ?? []).filter((job: any) => {
+      if (claimedJobIds.has(job.id)) return false;
+      if (job.department_id) return false;
+      const remainingSlots = Number(job.available_slots ?? 0) - Number(job.current_applied_count ?? 0);
+      return job.status !== "open" || remainingSlots <= 0;
+    });
 
-    // Check if job belonged to one of staff's categories
-    const unclaimedIds = unclaimed.map((j: any) => j.id);
-    const { data: jobMappings } = await supabase
+    if (!candidateJobs.length) return [];
+
+    // 4. Match against job_category_mappings
+    const candidateIds = candidateJobs.map((j: any) => j.id);
+    const { data: jobMappings, error: mappingsError } = await supabaseAdmin
       .from("job_category_mappings")
       .select("job_id, category_id")
-      .in("job_id", unclaimedIds);
+      .in("job_id", candidateIds);
+
+    if (mappingsError) {
+      throw new Error(`Failed to load missed job categories: ${mappingsError.message}`);
+    }
 
     const matchingJobIds = new Set<string>();
     for (const mapping of jobMappings ?? []) {
-      if (myCategoryIds.includes(mapping.category_id)) {
+      if (myCategoryIds.has(mapping.category_id)) {
         matchingJobIds.add(mapping.job_id);
       }
     }
 
-    const missed = unclaimed.filter((job: any) => matchingJobIds.has(job.id));
+    const missed = candidateJobs
+      .filter((job: any) => matchingJobIds.has(job.id))
+      .slice(0, 25);
 
-    return missed.map((job: any) => ({
-      id: job.id,
-      title: job.title,
-      description: job.description ?? "",
-      reason: (job.remaining_slots <= 0 ? "All slots filled" : "Job closed") as MissedJobAlert["reason"],
-      reward_cash: Number(job.reward_cash || 0),
-      reward_points: Number(job.reward_points || 0),
-      closed_at: job.updated_at,
-    }));
+    return missed.map((job: any) => {
+      const remainingSlots = Number(job.available_slots ?? 0) - Number(job.current_applied_count ?? 0);
+      return {
+        id: job.id,
+        title: job.title,
+        description: job.short_description ?? "",
+        reason: (remainingSlots <= 0 ? "All slots filled" : "Job closed") as MissedJobAlert["reason"],
+        reward_cash: Number(job.cash_reward_amount ?? 0),
+        reward_points: Number(job.points_reward ?? 0),
+        closed_at: job.completed_at ?? job.updated_at,
+        ...(job.ward_number != null ? { ward_number: job.ward_number } : {}),
+      };
+    });
   });
 
