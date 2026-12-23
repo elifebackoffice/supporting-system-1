@@ -154,12 +154,13 @@ export const listDepartments = createServerFn({ method: "GET" }).handler(async (
 
   if (error) throw new Error(error.message || "Failed to load departments.");
 
-  return (data || []).map((dept: { id: string; name: string; description: string | null }) => ({
+    return (data || []).map((dept: { id: string; name: string; description: string | null }) => ({
     id: dept.id,
     name: dept.name,
+    description: dept.description ?? null,
     label: dept.description ? `${dept.name} (${dept.description})` : dept.name,
   }));
-});
+
 
 export const createDepartment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -188,7 +189,63 @@ export const createDepartment = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message || "Could not create department.");
     return dept;
   });
+export const updateDepartment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        name: z.string().trim().min(2, "Department name must be at least 2 characters.").max(100),
+        description: z.string().trim().max(300).optional().nullable(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertJobAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: dept, error } = await (supabaseAdmin as any)
+      .from("departments")
+      .update({
+        name: data.name,
+        ...(data.description !== undefined ? { description: data.description || null } : {}),
+      })
+      .eq("id", data.id)
+      .select("id, name, description")
+      .single();
 
+    if (error) throw new Error(error.message || "Could not update department.");
+    return dept;
+  });
+
+export const deleteDepartment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertJobAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { error: staffLinkError } = await (supabaseAdmin as any)
+      .from("staff_departments")
+      .delete()
+      .eq("department_id", data.id);
+    if (staffLinkError) throw new Error(staffLinkError.message || "Could not clear staff links.");
+
+    const { error } = await (supabaseAdmin as any)
+      .from("departments")
+      .delete()
+      .eq("id", data.id);
+
+    if (error) {
+      throw new Error(
+        error.code === "23503"
+          ? "Cannot delete a department that is still linked to jobs."
+          : error.message || "Could not delete department.",
+      );
+    }
+    return { ok: true };
+  });
+
+  
 export const setStaffDepartments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
