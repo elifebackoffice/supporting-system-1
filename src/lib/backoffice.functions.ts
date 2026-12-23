@@ -161,13 +161,14 @@ export const updateStaffMember = createServerFn({ method: "POST" })
     const primaryCategoryId = data.job_category_id ?? data.category_ids[0];
     if (!primaryCategoryId) throw new Error("Choose at least one job category.");
 
-    const { error: profileError } = await supabaseAdmin
+    c    const { error: profileError } = await supabaseAdmin
       .from("profiles")
       .update({
         full_name: data.full_name,
-        date_of_birth: data.date_of_birth,
+        ...(data.date_of_birth !== undefined ? { date_of_birth: data.date_of_birth } : {}),
       })
       .eq("user_id", data.user_id);
+
     if (profileError) throw new Error("Could not update staff profile.");
 
     const { error: staffError } = await supabaseAdmin
@@ -1223,7 +1224,8 @@ export type StaffDirectoryMember = {
   selected_departments: Array<{ id: string; name: string }>;
   skills: string[];
   rank: string | null;
-  performance: StaffPerformanceMetrics;
+   performance: StaffPerformanceSummary;
+
   approval_status: string;
   is_active: boolean;
   created_at: string;
@@ -1274,7 +1276,8 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
 
     const { data: members, error: memberError } = await context.supabase
       .from("staff_members")
-      .select("user_id, panchayath_id, ward_id, job_category_id, is_active, approval_status, rank")
+            .select("user_id, panchayath_id, ward_id, job_category_id, is_active, approval_status, rank, created_at")
+
       .order("created_at", { ascending: false });
     if (memberError) throw new Error("Could not load the staff directory.");
     if (!members?.length) return [];
@@ -1298,7 +1301,10 @@ export const listStaffDirectory = createServerFn({ method: "GET" })
       (context.supabase as any).from("departments").select("id, name"),
     ]);
 
-    const deptNameMap = new Map((allDepts ?? []).map((d: any) => [d.id, d.name]));
+       const deptNameMap = new Map<string, string>(
+      (allDepts ?? []).map((d: { id: string; name: string }) => [d.id, d.name]),
+    );
+
     const deptsByUserId = new Map<string, Array<{ id: string; name: string }>>();
     for (const sd of staffDepts ?? []) {
       const list = deptsByUserId.get(sd.user_id) ?? [];
