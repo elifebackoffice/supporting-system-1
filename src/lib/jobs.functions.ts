@@ -158,11 +158,12 @@ export const listDepartments = createServerFn({ method: "GET" }).handler(async (
     id: dept.id,
     name: dept.name,
     description: dept.description ?? null,
-    label: dept.description ? `${dept.name} (${dept.description})` : dept.name,
+      label: dept.description ? `${dept.name} (${dept.description})` : dept.name,
   }));
-
+});
 
 export const createDepartment = createServerFn({ method: "POST" })
+
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
     z
