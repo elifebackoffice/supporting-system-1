@@ -2292,152 +2292,179 @@ export function AdminStaffPage() {
       </Dialog>
 
       
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleCreateStaff}>
-            <DialogHeader>
+           <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <form onSubmit={handleCreateStaff} className="flex min-h-0 flex-1 flex-col">
+            <DialogHeader className="shrink-0 border-b px-6 py-4">
               <DialogTitle>Add Staff Member</DialogTitle>
               <DialogDescription>
                 Register a new field staff account with ward assignment.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
-              <FormField id="staff-name" label="Full Name">
-                <Input id="staff-name" name="full_name" placeholder="e.g. Rahul Kumar" required />
-              </FormField>
-              <FormField
-                id="staff-mobile"
-                label="Mobile Number"
-                hint="Must be a valid 10-digit Indian mobile number."
-              >
-                <div className="flex">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm">
-                    +91
-                  </span>
-                  <Input
-                    id="staff-mobile"
-                    name="mobile_number"
-                    placeholder="9876543210"
-                    maxLength={10}
-                    className="rounded-l-none font-mono"
-                    required
-                  />
-                </div>
-              </FormField>
-              <FormField id="staff-dob" label="Date of Birth">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !dob && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarDays className="mr-2 size-4" />
-                      {dob ? format(dob, "PPP") : "Select date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={dob}
-                      onSelect={setDob}
-                      captionLayout="dropdown"
-                      fromYear={1950}
-                      toYear={new Date().getFullYear()}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </FormField>
-              <div className="grid grid-cols-2 gap-3">
-                <FormField id="staff-panchayath" label="Panchayath">
-                  <Select
-                    value={selectedPanchayath}
-                    onValueChange={(val) => {
-                      setSelectedPanchayath(val);
-                      setSelectedWard("");
-                    }}
-                  >
-                    <SelectTrigger id="staff-panchayath">
-                      <SelectValue placeholder="Select" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {locations.panchayaths.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField id="staff-ward" label="Ward">
-                  <Select
-                    value={selectedWard}
-                    onValueChange={setSelectedWard}
-                    disabled={!selectedPanchayath}
-                  >
-                    <SelectTrigger id="staff-ward">
-                      <SelectValue placeholder="Select" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableWards.map((w) => (
-                        <SelectItem key={w.id} value={w.id}>
-                          Ward {w.ward_number}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              </div>
-              <FormField id="staff-primary-category" label="Job Category">
-                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                  <SelectTrigger id="staff-primary-category">
-                    <SelectValue placeholder="Select job category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-                            <FormField
-                id="staff-departments"
-                label="Assigned Departments (Optional)"
-                hint="Assign to one or more departments to grant access to department-specific jobs."
-              >
-                <div className="flex flex-wrap gap-2 pt-1">
-                {departments.map((d: { id: string; name: string }) => {
 
-                    const isSelected = selectedDepartments.includes(d.id);
-                    return (
-                      <button
-                        key={d.id}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4">
+              {/* Basic Details */}
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField id="staff-name" label="Full Name">
+                    <Input
+                      id="staff-name"
+                      name="full_name"
+                      placeholder="e.g. Rahul Kumar"
+                      required
+                    />
+                  </FormField>
+                  <FormField
+                    id="staff-mobile"
+                    label="Mobile Number"
+                    hint="10-digit Indian mobile number."
+                  >
+                    <div className="flex">
+                      <span className="inline-flex items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground">
+                        +91
+                      </span>
+                      <Input
+                        id="staff-mobile"
+                        name="mobile_number"
+                        placeholder="9876543210"
+                        maxLength={10}
+                        className="rounded-l-none font-mono"
+                        required
+                      />
+                    </div>
+                  </FormField>
+                </div>
+
+                <FormField id="staff-dob" label="Date of Birth">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
                         type="button"
-                        onClick={() =>
-                          setSelectedDepartments((prev) =>
-                            prev.includes(d.id) ? prev.filter((id) => id !== d.id) : [...prev, d.id]
-                          )
-                        }
+                        variant="outline"
                         className={cn(
-                          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer",
-                          isSelected
-                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                            : "bg-background text-muted-foreground border-input hover:bg-accent hover:text-accent-foreground"
+                          "w-full justify-start text-left font-normal",
+                          !dob && "text-muted-foreground",
                         )}
                       >
-                        <Building2 className="size-3.5" />
-                        {d.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </FormField>
+                        <CalendarDays className="mr-2 size-4" />
+                        {dob ? format(dob, "PPP") : "Select date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={dob}
+                        onSelect={setDob}
+                        captionLayout="dropdown"
+                        fromYear={1950}
+                        toYear={new Date().getFullYear()}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </FormField>
+              </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Location & Category */}
+              <div className="space-y-3 border-t pt-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField id="staff-panchayath" label="Panchayath">
+                    <Select
+                      value={selectedPanchayath}
+                      onValueChange={(val) => {
+                        setSelectedPanchayath(val);
+                        setSelectedWard("");
+                      }}
+                    >
+                      <SelectTrigger id="staff-panchayath">
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {locations.panchayaths.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                  <FormField id="staff-ward" label="Ward">
+                    <Select
+                      value={selectedWard}
+                      onValueChange={setSelectedWard}
+                      disabled={!selectedPanchayath}
+                    >
+                      <SelectTrigger id="staff-ward">
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableWards.map((w) => (
+                          <SelectItem key={w.id} value={w.id}>
+                            Ward {w.ward_number}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                </div>
+
+                <FormField id="staff-primary-category" label="Job Category">
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger id="staff-primary-category">
+                      <SelectValue placeholder="Select job category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+
+                <FormField
+                  id="staff-departments"
+                  label="Assigned Departments (Optional)"
+                  hint="Assign to one or more departments to grant access to department-specific jobs."
+                >
+                  {departments.length === 0 ? (
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      No departments created yet. Add one from the Departments page.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {departments.map((d: { id: string; name: string }) => {
+                        const isSelected = selectedDepartments.includes(d.id);
+                        return (
+                          <button
+                            key={d.id}
+                            type="button"
+                            onClick={() =>
+                              setSelectedDepartments((prev) =>
+                                prev.includes(d.id)
+                                  ? prev.filter((id) => id !== d.id)
+                                  : [...prev, d.id],
+                              )
+                            }
+                            className={cn(
+                              "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                              isSelected
+                                ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                                : "border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                            )}
+                          >
+                            <Building2 className="size-3.5" />
+                            {d.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </FormField>
+              </div>
+
+              {/* Account Credentials */}
+              <div className="grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2">
                 <FormField id="staff-password" label="Password">
                   <Input id="staff-password" type="password" name="password" required />
                 </FormField>
@@ -2450,10 +2477,17 @@ export function AdminStaffPage() {
                   />
                 </FormField>
               </div>
+
               {errorMessage && <InlineError message={errorMessage} />}
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+
+            <DialogFooter className="shrink-0 border-t bg-muted/20 px-6 py-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+                disabled={busy}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={busy}>
@@ -2463,6 +2497,7 @@ export function AdminStaffPage() {
           </form>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }
